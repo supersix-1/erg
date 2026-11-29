@@ -2,7 +2,7 @@
 id: T1
 title: Real dune shapes
 milestone: M2
-status: in-progress
+status: done
 who: agent
 depends: [S0]
 owns: [src/terrain/dunes.js, tests/unit/dunes.test.js]
@@ -34,3 +34,18 @@ Dunes with knife-edge crests and a clear steep side, instead of smooth rolling h
 
 ## Not in this task
 The terrain mesh (T2), the sand's colour and shading (T3, R1), ruts (T4).
+
+## Notes
+
+**What was built.** `duneHeight()` in `src/terrain/dunes.js` now makes real dunes. A very slow "field" mask makes big dune fields with nearly flat sand between them (about 20% of the desert is flat, about two thirds is dune field). The main ridges are a lopsided sawtooth along X: a long gentle windward slope that rises to a knife-edge crest, then a straight steep face. The steep face's width is worked out from the dune's height and how much the warp squeezes it, so its slope stays at `leeSlopeDeg` (31 by default) wherever the crest lines bend. A second, lower, slightly leaning set of ridges with a different warp is merged in with `max`, which makes crest lines cross, merge and fork. Small gentle cross ridges at 35 degrees ride on the windward slopes only (never on a steep face). Measured over 20 seeds and up to a million points: steepest slope 32 to 33.2 degrees (limit 35), about 11% of ground steeper than 25 degrees, about 79% gentler than 12 degrees, falling-toward-+X slopes about 3.4 times steeper than rising ones, heights 0 to 25 m, 200,000 calls in about 90 ms, three noise lookups per call, no allocation.
+
+**Shared file touched.** `src/tuning.js`, only inside the `terrain:` section. `duneHeight` and `duneSpacing` keep their names and meaning ("typical", since dunes now vary around them); 22 new values were added (heights, lee angle, field size, warp, second ridge set, cross ridges, start area). `src/terrain/heightfield.js` still documents `terrain` tuning as `{duneHeight, duneSpacing}` in a comment; the comment is out of date but harmless and that file is not owned by T1.
+
+**For the next task.**
+- The area within 700 m of the start (`startFieldRadius`) is always dune field, fading out over the next 900 m, so the first view is dunes and not a flat patch. The slope at the start point is under 25 degrees for seeds 1 to 5 (about 13 degrees for seed 1).
+- `leeSlopeDeg` is capped at 33 inside the function whatever the slider says. Warping can add a degree or two on top, so the very steepest ground can reach about 35 degrees if the slider is dragged to the top.
+- A few shape numbers are named constants at the top of `dunes.js` and not sliders, on purpose: the lee-face share limits and the 33 degree cap (safety limits, a zero there would divide by zero), the cross-ridge fade window, and the second set's warp shares (they only make the blends join without a seam).
+- Crests are sharp in the data (a real corner in the height), but the placeholder terrain mesh is 6 m squares, so crests look softer on screen than they are. T2's finer near chunks (16 m squares with 33 vertices, about 0.5 m) will show them properly.
+- The unit test for the 200,000-call speed limit has about four times the headroom here; if a very slow machine ever makes it flaky, run it again before suspecting the code.
+
+**Done-when check.** All lines met. I looked at `artifacts/smoke-webgl.png` (the dunes read as dunes: sharp crest lines with dark steep faces on the downwind side, long gentle slopes, haze fading the far dunes) and at extra views from the side, above and the lee side.

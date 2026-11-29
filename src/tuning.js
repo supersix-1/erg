@@ -43,8 +43,30 @@ export const tuning = {
 
   // --- Dunes (src/terrain) --------------------------------------------------------
   terrain: {
-    duneHeight: 14, // metres from trough to crest (placeholder dunes)
-    duneSpacing: 130, // metres between crests (placeholder dunes)
+    duneHeight: 14, // typical metres from trough to crest (ridges vary around this)
+    maxDuneHeight: 25, // metres: no dune is ever taller than this
+    duneSpacing: 130, // typical metres between crests
+    heightVariation: 0.6, // how different neighbouring dunes are in height (0 = identical, 1 = very different)
+    ridgeLength: 420, // metres along a crest before its height changes to something new
+    leeSlopeDeg: 31, // angle of the steep downwind face (sand slides above about 34, so this is capped at 33)
+    leeCurve: 1.15, // 1 = perfectly straight steep face; higher = rounder at the bottom
+    windwardCurve: 1.5, // 1 = straight gentle slope, higher = flatter at the bottom, steeper near the crest
+    fieldScale: 2600, // metres across a dune field or a flat stretch
+    flatLevel: 0.25, // higher = more of the desert is nearly flat
+    flatFloor: 0.05, // how tall dunes still are in the flattest parts (0 = dead flat, 1 = no flat parts)
+    startFieldRadius: 700, // metres around the start that are always full dunes
+    startFadeDistance: 900, // metres over which that fades into the normal desert
+    warpAmount: 105, // metres the crest lines wander sideways
+    warpScale: 950, // metres over which a wander repeats
+    wiggleAmount: 10, // metres of smaller wiggle in the crest lines
+    wiggleScale: 300, // metres over which a wiggle repeats
+    secondHeight: 0.7, // height of the second, lower set of dunes, as a share of the main ones
+    secondSpacing: 1.6, // spacing of that second set, as a multiple of the main spacing
+    secondLean: 0.22, // how much the second set's crest lines lean away from the main ones (0 = parallel)
+    crossHeight: 3.5, // metres: small ridges at another angle on the gentle slopes
+    crossSpacing: 75, // metres between those small ridges
+    crossAngleDeg: 35, // how far those small ridges are turned from the main crests
+    crossBend: 1.6, // how much those small ridges bend (0 = ruler-straight)
   },
   // --- Sand surface look (src/terrain/sandMaterial.js) ----------------------------
   sand: {
