@@ -43,8 +43,36 @@ export const tuning = {
 
   // --- Dunes (src/terrain) --------------------------------------------------------
   terrain: {
-    duneHeight: 14, // metres from trough to crest (placeholder dunes)
-    duneSpacing: 130, // metres between crests (placeholder dunes)
+    duneHeight: 14, // typical metres from trough to crest (ridges vary around this)
+    maxDuneHeight: 25, // metres: no dune is ever taller than this
+    duneSpacing: 130, // typical metres between crests
+    heightVariation: 0.6, // how different neighbouring dunes are in height (0 = identical, 1 = very different)
+    ridgeLength: 420, // metres along a crest before its height changes to something new
+    leeSlopeDeg: 31, // angle of the steep downwind face (sand slides above about 34, so this is capped at 33)
+    leeCurve: 1.15, // 1 = perfectly straight steep face; higher = rounder at the bottom
+    windwardCurve: 1.5, // 1 = straight gentle slope, higher = flatter at the bottom, steeper near the crest
+    fieldScale: 2600, // metres across a dune field or a flat stretch
+    flatLevel: 0.25, // higher = more of the desert is nearly flat
+    flatFloor: 0.05, // how tall dunes still are in the flattest parts (0 = dead flat, 1 = no flat parts)
+    fieldEdgeWidth: 0.3, // how softly a dune field fades into the flat sand around it (small = sharp edge, large = slow fade)
+    startFieldRadius: 700, // metres around the start that are always full dunes
+    startFadeDistance: 900, // metres over which that fades into the normal desert
+    warpAmount: 105, // metres the crest lines wander sideways
+    warpScale: 950, // metres over which a wander repeats
+    wiggleAmount: 10, // metres of smaller wiggle in the crest lines
+    wiggleScale: 300, // metres over which a wiggle repeats
+    secondHeight: 0.7, // height of the second, lower set of dunes, as a share of the main ones
+    secondSpacing: 1.6, // spacing of that second set, as a multiple of the main spacing
+    secondLean: 0.22, // how much the second set's crest lines lean away from the main ones (0 = parallel)
+    secondBigWarp: -0.7, // how the second set follows the main set's big crest-line wander (1 = the same, 0 = ignores it, negative = bends the opposite way)
+    secondSmallWarp: 1.3, // the same for the small wiggle (1 = the same, more than 1 = wigglier than the main set)
+    crossHeight: 3.5, // metres: small ridges at another angle on the gentle slopes
+    crossSpacing: 75, // metres between those small ridges
+    crossAngleDeg: 35, // how far those small ridges are turned from the main crests
+    crossBend: 1.6, // how much those small ridges bend (0 = ruler-straight)
+    crossRise: 0.35, // how far up a gentle slope (0 = trough, 1 = crest) the small ridges are fully grown
+    crossFadeStart: 0.55, // how far up the slope they start to fade away again, so they never reach the crest
+    crossFadeEnd: 0.9, // how far up the slope they have fully faded (keep it above the fade start)
 
     // The endless mesh (src/terrain/terrain.js and chunks.js, task T2). The sand is built from
     // square pieces around the vehicle; every piece has the same number of points, so far ones
