@@ -7,8 +7,10 @@
 //   - It never goes into the sand: if you drag it low, it rides along just above the dunes.
 //
 // The maths is in `stepOrbitCam` and two small helpers, which work on plain objects (no Three.js, no
-// browser) so they can be unit tested. `createOrbitCam` is the system that adds this view to the
-// camera rig and listens to the mouse, the wheel and fingers.
+// browser) so they can be unit tested. `createOrbitCamMode` wraps it as a camera-rig view and
+// listens to the mouse, the wheel and fingers, the same way `chaseCam.js` wraps the chase view. It
+// is not a system of its own: `createCameraExtras` in `shake.js` is the one system that registers
+// it (so `src/systems.js` needs only one line for all of task C3).
 import { clamp, damp, DEG2RAD } from '../core/math.js';
 import { wrapAngle, yawOf } from './chaseCam.js';
 
@@ -131,15 +133,16 @@ export function stepOrbitCam(cam, target, tuning, dt, heightAt) {
 }
 
 /**
- * The orbit camera as a system: adds the "orbit" view to the camera rig (after "cinematic") and
- * listens for drags, the wheel and pinches on the game's canvas while that view is in use.
+ * The orbit camera as a camera-rig view, which also listens for drags, the wheel and pinches on the
+ * game's canvas while it is in use. `createCameraExtras` registers it with the rig as "orbit", right
+ * after "cinematic".
  *
  * On a phone, fingers on the touch controls steer the vehicle instead, so orbit with a finger on
  * the part of the screen they do not cover.
  * @param {import('../types.js').Game} game
- * @returns {import('../types.js').System}
+ * @returns {{update: (dt: number) => void, dispose: () => void}}
  */
-export function createOrbitCam(game) {
+export function createOrbitCamMode(game) {
   const cam = createOrbitCamState();
   const target = { position: null, heading: 0 };
   const heightAt = (x, z) => game.terrain.heightAt(x, z);
@@ -155,21 +158,19 @@ export function createOrbitCam(game) {
     return target.heading;
   };
 
-  game.cameraRig.register('orbit', {
-    update(dt) {
-      target.position = game.vehicle.position;
-      target.heading = noseHeading();
-      stepOrbitCam(cam, target, game.tuning.camera, dt, heightAt);
+  const update = (dt) => {
+    target.position = game.vehicle.position;
+    target.heading = noseHeading();
+    stepOrbitCam(cam, target, game.tuning.camera, dt, heightAt);
 
-      const camera = game.camera;
-      camera.position.set(cam.position.x, cam.position.y, cam.position.z);
-      camera.lookAt(cam.lookAt.x, cam.lookAt.y, cam.lookAt.z);
-      if (camera.fov !== cam.fov) {
-        camera.fov = cam.fov;
-        camera.updateProjectionMatrix();
-      }
-    },
-  });
+    const camera = game.camera;
+    camera.position.set(cam.position.x, cam.position.y, cam.position.z);
+    camera.lookAt(cam.lookAt.x, cam.lookAt.y, cam.lookAt.z);
+    if (camera.fov !== cam.fov) {
+      camera.fov = cam.fov;
+      camera.updateProjectionMatrix();
+    }
+  };
 
   // --- Mouse and fingers ---------------------------------------------------------------------
   // Every finger or mouse button that is down on the canvas, by its pointer id.
@@ -254,7 +255,7 @@ export function createOrbitCam(game) {
   });
 
   return {
-    name: 'orbitCam',
+    update,
     dispose() {
       stopListening();
       canvas.removeEventListener('pointerdown', onDown);

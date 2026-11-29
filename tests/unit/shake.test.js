@@ -2,9 +2,10 @@
 // file the task owns, the pure maths of the two extra camera views (cinematic and orbit).
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { createCameraRig } from '../../src/camera/cameraRig.js';
 import { createCinematicCamState, stepCinematicCam } from '../../src/camera/cinematicCam.js';
 import {
-  createOrbitCam,
+  createOrbitCamMode,
   createOrbitCamState,
   orbitDrag,
   orbitStart,
@@ -13,6 +14,7 @@ import {
 } from '../../src/camera/orbitCam.js';
 import {
   addTrauma,
+  createCameraExtras,
   createCameraShake,
   createShakeState,
   shakeOffset,
@@ -701,7 +703,8 @@ describe('orbit camera controls (mouse, wheel and fingers)', () => {
         },
       },
     };
-    const system = createOrbitCam(game);
+    const system = createOrbitCamMode(game);
+    modes.set('orbit', system); // what createCameraExtras does with it in the real game
     const frames = (seconds) => {
       for (let i = 0; i < seconds * 60; i++) modes.get('orbit').update(1 / 60);
     };
@@ -835,5 +838,86 @@ describe('orbit camera controls (mouse, wheel and fingers)', () => {
     o.system.dispose();
     const e = o.fire('wheel', { deltaY: -500, deltaMode: 0 });
     expect(e.defaultPrevented).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+describe('the camera extras system (the one system of task C3)', () => {
+  /** A fake game with the REAL camera rig, so the order of the views is the order C really cycles. */
+  function extrasGame() {
+    const events = createEvents();
+    const settings = createSettings(events, fakeStorage());
+    const canvas = new EventTarget();
+    canvas.style = {};
+    canvas.setPointerCapture = () => {};
+    const game = {
+      tuning,
+      events,
+      settings,
+      canvas,
+      camera: new PerspectiveCamera(60, 16 / 9, 0.1, 500),
+      vehicle: { position: new Vector3(0, RIDE, 0), quaternion: new Quaternion(), velocity: new Vector3(), speed: 0, airTime: 0 },
+      terrain: { heightAt: flat },
+    };
+    const rig = createCameraRig(game);
+    const extras = createCameraExtras(game);
+    const frame = (dt = 1 / 60) => {
+      rig.update(dt);
+    };
+    return { game, rig, extras, canvas, frame };
+  }
+
+  it('adds the cinematic and orbit views after chase, so C goes chase, cinematic, orbit, chase', () => {
+    const { game } = extrasGame();
+    const seen = [game.cameraRig.mode];
+    for (let i = 0; i < 4; i++) {
+      game.cameraRig.next();
+      seen.push(game.cameraRig.mode);
+    }
+    expect(seen).toEqual(['chase', 'cinematic', 'orbit', 'chase', 'cinematic']);
+  });
+
+  it('publishes game.cameraShake and tilts the picture in every view when it is shaken', () => {
+    const { game, frame } = extrasGame();
+    expect(game.cameraShake.trauma).toBe(0);
+    // The views never roll the picture (they keep the horizon level), so any sideways lean of the
+    // camera's right-hand direction can only come from the shake being applied after the view.
+    const lean = () => Math.abs(new Vector3(1, 0, 0).applyQuaternion(game.camera.quaternion).y);
+    for (const view of ['chase', 'cinematic', 'orbit']) {
+      expect(game.cameraRig.mode).toBe(view);
+      for (let i = 0; i < 180; i++) frame(); // let the last view's shake die away: three calm seconds
+      expect(game.cameraShake.trauma).toBe(0);
+      expect(lean()).toBeLessThan(1e-6); // calm: level
+      game.events.emit('vehicle:landing', { impactSpeed: T.shakeLandingFullSpeed, position: null });
+      expect(game.cameraShake.trauma).toBeGreaterThan(0.5);
+      let biggest = 0;
+      for (let i = 0; i < 30; i++) {
+        frame();
+        biggest = Math.max(biggest, lean());
+      }
+      expect(biggest).toBeGreaterThan(0.002);
+      game.cameraRig.next();
+    }
+  });
+
+  it('is a single system with a name, and dispose switches all three parts off', () => {
+    const { game, extras, canvas, frame } = extrasGame();
+    expect(extras.name).toBe('cameraExtras');
+    game.cameraRig.next();
+    game.cameraRig.next(); // orbit: listening to the canvas
+    const e1 = new Event('wheel', { cancelable: true });
+    e1.deltaY = -100;
+    canvas.dispatchEvent(e1);
+    expect(e1.defaultPrevented).toBe(true);
+
+    extras.dispose();
+    const e2 = new Event('wheel', { cancelable: true });
+    e2.deltaY = -100;
+    canvas.dispatchEvent(e2);
+    expect(e2.defaultPrevented).toBe(false); // the orbit view stopped listening
+    const before = game.cameraShake.trauma;
+    game.events.emit('vehicle:landing', { impactSpeed: 30, position: null });
+    expect(game.cameraShake.trauma).toBe(before); // and so did the landing listener
+    frame(); // the rig still runs without the effect
   });
 });

@@ -12,8 +12,16 @@
 //   - If the player switched shake off in settings, nothing moves at all.
 //
 // The maths is in pure functions (no Three.js, no browser) so it can be unit tested.
-// `createCameraShake` is the thin wrapper that hooks it up to the real game.
+// `createCameraShake` is the thin wrapper that hooks the shake up to the real game.
+//
+// This file also holds `createCameraExtras`, the ONE system of task C3: it registers the two extra
+// views (cinematic and orbit, from their own files) with the camera rig and then adds the shake.
+// Having a single system keeps `src/systems.js` to one added line, as its rules ask. The two view
+// files are plain camera-rig views (like `chaseCam.js` is for the chase view), not systems, so no
+// system imports another system's file.
 import { clamp, DEG2RAD, smoothstep } from '../core/math.js';
+import { createCinematicCamMode } from './cinematicCam.js';
+import { createOrbitCamMode } from './orbitCam.js';
 
 /** A fixed pseudo-random number between 0 and 1 for a whole number `i` on a given `channel`. */
 function hash01(i, channel) {
@@ -177,10 +185,11 @@ export function shakeOffset(out, state, t, speed, enabled = true) {
 }
 
 /**
- * The shake as a game system: listens for landings, and registers an effect on the camera rig that
- * nudges the camera every frame.
+ * The shake, hooked up to the real game: listens for landings, publishes `game.cameraShake`, and
+ * registers an effect on the camera rig that nudges the camera every frame. (This is a part of the
+ * `createCameraExtras` system, not a system by itself; it is exported so it can be tested alone.)
  * @param {import('../types.js').Game} game
- * @returns {import('../types.js').System}
+ * @returns {{dispose: () => void}}
  */
 export function createCameraShake(game) {
   const state = createShakeState();
@@ -229,10 +238,34 @@ export function createCameraShake(game) {
   });
 
   return {
-    name: 'cameraShake',
     dispose() {
       stopListening();
       removeEffect();
+    },
+  };
+}
+
+/**
+ * Task C3 as a game system: adds the "cinematic" and "orbit" views to the camera rig (in that order,
+ * straight after "chase", which is the order C cycles through them) and then the landing shake and
+ * speed rumble, which is applied after whichever view is in use.
+ * Must come after `createCameraRig` in `src/systems.js`.
+ * @param {import('../types.js').Game} game
+ * @returns {import('../types.js').System}
+ */
+export function createCameraExtras(game) {
+  const cinematic = createCinematicCamMode(game);
+  game.cameraRig.register('cinematic', cinematic);
+  const orbit = createOrbitCamMode(game);
+  game.cameraRig.register('orbit', orbit);
+  const shake = createCameraShake(game);
+
+  return {
+    name: 'cameraExtras',
+    dispose() {
+      shake.dispose();
+      orbit.dispose();
+      cinematic.dispose();
     },
   };
 }

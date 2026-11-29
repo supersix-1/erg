@@ -9,9 +9,7 @@
 // task notes.
 import { createAudio } from './audio/audio.js';
 import { createCameraRig } from './camera/cameraRig.js';
-import { createCinematicCam } from './camera/cinematicCam.js';
-import { createOrbitCam } from './camera/orbitCam.js';
-import { createCameraShake } from './camera/shake.js';
+import { createCameraExtras } from './camera/shake.js';
 import { createFpsCounter } from './debug/fps.js';
 import { createDebugPanel } from './debug/panel.js';
 import { createSpray } from './fx/spray.js';
@@ -32,9 +30,7 @@ export const SYSTEMS = [
   createTerrain, // game.terrain (needed by the vehicle)
   createVehicle, // game.vehicle
   createCameraRig, // moves game.camera
-  createCinematicCam, // extra view: low by the tread (C cycles chase, cinematic, orbit)
-  createOrbitCam, // extra view: drag to circle the vehicle
-  createCameraShake, // landing shake and speed rumble, applied after the view
+  createCameraExtras, // cinematic and orbit views (C cycles chase, cinematic, orbit), landing shake
   createLighting, // game.sun
   createSky,
   createAtmosphere,

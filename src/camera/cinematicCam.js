@@ -11,7 +11,9 @@
 //   - It follows the vehicle up and down (so jumps stay in frame) and never goes into the sand.
 //
 // The maths is in `stepCinematicCam`, which works on plain objects (no Three.js) so it can be unit
-// tested. `createCinematicCam` is the system that adds this view to the camera rig.
+// tested. `createCinematicCamMode` wraps it as a camera-rig view, the same way `chaseCam.js` does
+// for the chase view. It is not a system of its own: `createCameraExtras` in `shake.js` is the one
+// system that registers it (so `src/systems.js` needs only one line for all of task C3).
 import { clamp, damp, lerp, smoothstep } from '../core/math.js';
 import { wrapAngle, yawOf } from './chaseCam.js';
 
@@ -89,16 +91,23 @@ export function stepCinematicCam(cam, target, tuning, dt, heightAt) {
 }
 
 /**
- * The cinematic camera as a system: adds the "cinematic" view to the camera rig, after "chase".
+ * The cinematic camera as a camera-rig view. `createCameraExtras` registers it with the rig as
+ * "cinematic", right after "chase", so C cycles chase, cinematic, orbit.
  * @param {import('../types.js').Game} game
- * @returns {import('../types.js').System}
+ * @returns {{update: (dt: number) => void, dispose: () => void}}
  */
-export function createCinematicCam(game) {
+export function createCinematicCamMode(game) {
   const cam = createCinematicCamState();
   const target = { position: null, velocity: null, heading: 0, speed: 0 };
   const heightAt = (x, z) => game.terrain.heightAt(x, z);
 
-  game.cameraRig.register('cinematic', {
+  // Each time this view is chosen, start fresh at the vehicle instead of swinging in from wherever
+  // it was when it was last used.
+  const stopListening = game.events.on('camera:mode', (e) => {
+    if (e.name === 'cinematic') cam.ready = false;
+  });
+
+  return {
     update(dt) {
       const v = game.vehicle;
       // Which way is the nose pointing? (Same hand-written rotation of (0, 0, -1) as the chase view.)
@@ -120,13 +129,6 @@ export function createCinematicCam(game) {
         camera.updateProjectionMatrix();
       }
     },
-  });
-
-  // Each time this view is chosen, start fresh at the vehicle instead of swinging in from wherever
-  // it was when it was last used.
-  const stopListening = game.events.on('camera:mode', (e) => {
-    if (e.name === 'cinematic') cam.ready = false;
-  });
-
-  return { name: 'cinematicCam', dispose: stopListening };
+    dispose: stopListening,
+  };
 }
