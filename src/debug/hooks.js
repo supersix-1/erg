@@ -45,6 +45,12 @@ export function installTestHooks(game) {
           angularSpeed: v.angularVelocity.length(), // radians per second
         },
         camera: game.camera.position.toArray(),
+        terrain: game.terrainStats && {
+          cells: game.terrainStats.cells,
+          vertices: game.terrainStats.vertices,
+          maxBuildMs: game.terrainStats.maxBuildMs,
+          pending: game.terrainStats.pending,
+        },
       };
     },
   };

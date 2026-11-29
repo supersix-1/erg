@@ -2,7 +2,7 @@
 id: T2
 title: Endless terrain that gets coarser with distance
 milestone: M2
-status: in-progress
+status: done
 who: agent
 depends: [S0]
 owns: [src/terrain/terrain.js, src/terrain/chunks.js, tests/unit/chunks.test.js, tests/scenarios/terrain.mjs]
@@ -38,3 +38,28 @@ You can drive in any direction for as long as you like and the desert never ends
 
 ## Not in this task
 Dune shapes (T1), sand colour and haze (T3), ruts (T5).
+
+## Notes
+
+**What was built.** The placeholder plane is gone. The sand is now a quadtree of square pieces ("cells") on a fixed 1024 m grid, cut into four while the vehicle is closer than `splitFactor` x the square's size, down to 16 m. Every cell is one mesh with 33 x 33 points plus a skirt, so far cells are automatically coarser (0.5 m between points under the vehicle, 32 m at the far edge). `src/terrain/chunks.js` is pure logic with unit tests: `selectCells` / `selectCellsInto` (which squares), `buildCellData` (positions, normals, triangles for one square, heights only from the `heightAt` it is given, normals from one extra ring of samples) and `createCellTracker` (which built squares are shown, see below). `src/terrain/terrain.js` owns the meshes, recycles the geometry buffers of removed squares, and builds under a per-frame time budget. `game.terrain` is exactly as before.
+
+**No holes, no pops from swapping.** The tracker only ever shows a set of squares that tiles the ground exactly once. A big square stays until all four (or more) squares replacing it are built, then they appear in the same frame; small squares stay until the big square replacing them is built. The unit tests run a random drive with random build delays and check that no ground that was covered ever becomes uncovered and no ground is covered twice (they fail if either rule in `resolve` is broken; I tried both). The scenario checks the same thing in the real game, 400 spots around the vehicle every third of a second for two minutes. Skirts hang `skirtDepth` (2 %) of the square's size below its edges; with the skirts switched off, a few single-pixel cracks of sky showed in my test pictures, with them on there were none.
+
+**Numbers (default tuning).** Worst case 304 squares and 369,968 vertices, which happens exactly at the spawn point (where four 1024 m squares meet); typical driving is 270 to 295 squares. That is 7.5 % under the 400,000-vertex limit, so `splitFactor` cannot go much above 1.6 (1.6 gives up to 324 squares, 394,000 vertices; 1.75 breaks the limits). Below about 1.41 neighbouring squares can differ by more than one size and the skirts have more to hide. Moving 1 m adds 0 squares most of the time, at most 5 in 95 % of cases and at most 14 in the worst alignment (several sizes splitting at once). Building one square takes about 0.2 ms; a normal frame builds 0 to 6 squares. New squares are built nearest first.
+
+**Time budget.** `buildBudgetMs` (3 ms) is the most a frame may spend building, used when more than 24 squares are waiting (after a jump or a debug slider). When only a few are waiting (normal driving) the smaller `calmBuildMs` (1 ms) is used so work is spread over frames instead of bursting. A frame always builds at least one square, and a square is never started if the average cost says it would break the budget, so a single slow square can overshoot. `terrain.maxBuildMs` is a wall-clock measurement, so if the machine pauses the browser mid-build (this shared 4-CPU box does, now and then, for 2 to 9 ms) it counts that pause; in a loaded run the scenario's "under 6 ms" line can fail by bad luck. Run `npm run smoke` again before treating it as a real failure. Typical figures are 1 to 2 ms.
+
+**Shared files touched.**
+- `src/tuning.js`, `terrain` section: added `splitFactor` 1.5, `minCell` 16, `cellVerts` 33, `viewDistance` 2000, `skirtDepth` 0.02, `buildBudgetMs` 3, `calmBuildMs` 1 (after the two dune values, so T1's lines will sit next to them; keep both sets when merging).
+- `src/types.js`: added the optional field `Game.terrainStats` (`{cells, vertices, maxBuildMs, buildMs, built, pending}`, updated in place by the terrain system). It is a new field, nothing was renamed or removed. `game.terrain` did not change.
+- `src/debug/hooks.js`: `snapshot()` now has `terrain: { cells, vertices, maxBuildMs, pending }`.
+- `src/systems.js`: not touched. `docs/ARCHITECTURE.md` (Terrain section) was not edited because I do not own it; it could mention `chunks.js`, the tracker rule and `game.terrainStats`.
+
+**For the next tasks.**
+- Heights are read from `game.terrain.heightAt` when a square is built, so ruts stamped later (T4/T5) are not in the mesh until the square is rebuilt. `buildCellData(heightAt, ...)` accepts any height function, so T5 can build the mesh from `baseHeightAt` and add the rut texture in the sand material instead. Changing a `terrain.*` slider (for example the dune values T1 adds) rebuilds every square in place, nearest first, with no flicker.
+- Each mesh sits at its square's corner, so shaders should use world position, not mesh-local position, for patterns (T3, R1). The meshes have no UVs. All cells share one material from `createSandMaterial(game)`.
+- LOD changes are hard switches (no blending of heights), at most a few pixels on sharp crests and hidden by haze. Raising `splitFactor` moves the switches farther out; real geomorphing would be a later polish.
+- `chunks.js` has no Three.js in it, so P4 can move `selectCellsInto` and `buildCellData` into a worker (a background thread) without changing the tracker.
+- Debug views used while checking (not committed): tinting squares by size and replacing the sky with magenta to see through any crack.
+
+**Done-when status.** All four lines are met: unit tests (25 in `tests/unit/chunks.test.js`), the scenario (straight 60 s, weaving 60 s, vertices peak 369,968, `maxBuildMs` 1.70 ms in the final run, no console errors, both pictures saved), I looked at both pictures (and extra debug views), and `npm run check` passes.

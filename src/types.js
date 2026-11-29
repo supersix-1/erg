@@ -133,6 +133,10 @@
  * @property {Deform} [deform]        From task T4.
  * @property {Particles} [particles]  From task F1.
  * @property {{fps: number, frameMs: number}} stats
+ * @property {{cells: number, vertices: number, maxBuildMs: number, buildMs: number, pending: number}} [terrainStats]
+ *   From task T2: how many terrain squares are on screen, their total vertex count, the most
+ *   milliseconds any one frame spent building squares, this frame's build time, and how many
+ *   wanted squares are not on screen yet. Updated in place by the terrain system.
  * @property {import('three').Vector3 | null} debugView  Test-only camera override (see src/debug/hooks.js).
  * @property {boolean} paused
  * @property {{elapsed: number, frame: number}} time  Game time in seconds (stops while paused).
