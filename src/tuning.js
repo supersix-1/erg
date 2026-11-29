@@ -279,5 +279,49 @@ export const tuning = {
     sightHeight: 0.5, // metres above the vehicle centre that the camera tries to see
     lineClearance: 0.3, // metres the line from camera to vehicle keeps above the sand
     liftRelease: 2.5, // how quickly the camera sinks back after being raised over a crest
+
+    // Landing shake and the speed rumble (task C3). "Trauma" is a 0..1 number that jumps up on a
+    // hard landing and drains away. The shake grows with trauma squared, so small bumps are subtle
+    // and big ones thump. The player can switch shake off in settings.
+    shakeMaxOffset: 0.35, // metres: the most the picture can slide sideways or up and down (at full trauma)
+    shakeMaxTiltDeg: 2.5, // degrees: the most the picture can tilt (at full trauma)
+    shakeFrequency: 7, // how fast the shake wobbles (bigger = a faster, more jittery shudder)
+    shakeDecay: 1.4, // trauma drained per second (bigger = a shorter shake)
+    shakeLandingMinSpeed: 3, // m/s: touching down slower than this adds no shake
+    shakeLandingFullSpeed: 12, // m/s: touching down this fast (or faster) gives the biggest shake
+    shakeLandingTrauma: 1, // trauma added by a landing at shakeLandingFullSpeed (0..1)
+    rumbleOffset: 0.03, // metres of constant tremble at rumbleSpeed (0 = no rumble)
+    rumbleTiltDeg: 0.2, // degrees of constant tilt wobble at rumbleSpeed
+    rumbleSpeed: 28, // m/s at which the rumble is at full strength (it grows smoothly from standstill)
+    rumbleFrequency: 23, // how fast the rumble trembles (per second)
+
+    // Cinematic view (task C3): low, just outside the right tread, looking forward along the vehicle.
+    cineSide: 3.0, // metres to the right of the vehicle's centre line
+    cineBack: 1.5, // metres behind the vehicle's centre
+    cineDrop: 0.45, // metres below the vehicle's centre (about 0.45 m above the sand)
+    cineMinClearance: 0.45, // the view never gets closer to the sand than this
+    cineLookAhead: 8, // metres in front of the vehicle that the view aims at
+    cineLookIn: 3.8, // how far the aim point is moved across, toward the vehicle (0 = look straight along it)
+    cineLookHeight: 0.15, // metres above the vehicle's centre that it aims at
+    cineFov: 72, // field of view in degrees at rest
+    cineFarFov: 88, // field of view at speedFull (a wide lens at speed makes the sand streak past)
+    cineHeadingRate: 4, // how quickly the view swings round with the vehicle (smaller = more lag)
+    cineVerticalRate: 8, // how quickly the view follows the vehicle up and down
+
+    // Orbit view (task C3): circle the vehicle by dragging, zoom with the wheel or a pinch.
+    orbitFov: 50, // field of view in degrees (a calmer lens than the chase view, good for screenshots)
+    orbitStartDistance: 10, // metres from the vehicle when you switch to this view
+    orbitStartPitchDeg: 15, // how high it starts, in degrees above the level of the vehicle
+    orbitStartAzimuthDeg: 35, // how far round to the vehicle's right it starts (0 = straight behind, 90 = beside it)
+    orbitMinDistance: 4.5, // metres: closest you can zoom (the vehicle is 5 m long, so this keeps the lens outside it)
+    orbitMaxDistance: 80, // metres: farthest you can zoom
+    orbitMinPitchDeg: -10, // lowest the view can look from, in degrees above the level of the vehicle
+    orbitMaxPitchDeg: 85, // highest (90 would be straight down)
+    orbitMinClearance: 0.5, // the view never gets closer to the sand than this, however you drag
+    orbitFocusHeight: 0.6, // metres above the vehicle's centre that the view circles around
+    orbitDragDegPerPixel: 0.3, // degrees of circling per pixel of mouse or finger drag
+    orbitZoomRate: 0.0015, // zoom per mouse-wheel unit (a wheel notch is about 100 units)
+    orbitRate: 12, // how quickly the view catches up with your drag (bigger = snappier)
+    orbitSpinDeg: 8, // degrees per second the view circles by itself, until you first drag or zoom (0 = never)
   },
 };

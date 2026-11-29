@@ -123,6 +123,15 @@
  */
 
 /**
+ * The landing shake (task C3), published as game.cameraShake. "Trauma" is how shaken the picture
+ * is, from 0 (still) to 1 (the biggest shake); it drains away on its own. Landings add trauma by
+ * themselves (they listen for `vehicle:landing`); `add` is for anything else that should thump.
+ * @typedef {object} CameraShake
+ * @property {number} trauma  Right now, 0..1. Read-only.
+ * @property {(amount: number) => void} add  Add trauma (capped at 1). Does nothing while the player has shake switched off.
+ */
+
+/**
  * The one object every system receives. Systems add their public part to it
  * (terrain sets game.terrain, the vehicle sets game.vehicle, and so on).
  * @typedef {object} Game
@@ -138,6 +147,7 @@
  * @property {import('three').Scene} scene
  * @property {import('three').PerspectiveCamera} camera
  * @property {CameraRig} cameraRig  From task C2.
+ * @property {CameraShake} cameraShake  From task C3.
  * @property {{RAPIER: typeof import('@dimforge/rapier3d-compat'), world: import('@dimforge/rapier3d-compat').World}} physics
  * @property {{direction: import('three').Vector3, light: import('three').DirectionalLight}} sun
  *   `direction` points from the ground toward the sun.

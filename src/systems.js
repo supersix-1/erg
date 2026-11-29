@@ -9,6 +9,7 @@
 // task notes.
 import { createAudio } from './audio/audio.js';
 import { createCameraRig } from './camera/cameraRig.js';
+import { createCameraExtras } from './camera/shake.js';
 import { createFpsCounter } from './debug/fps.js';
 import { createDebugPanel } from './debug/panel.js';
 import { createSpray } from './fx/spray.js';
@@ -29,6 +30,7 @@ export const SYSTEMS = [
   createTerrain, // game.terrain (needed by the vehicle)
   createVehicle, // game.vehicle
   createCameraRig, // moves game.camera
+  createCameraExtras, // cinematic and orbit views (C cycles chase, cinematic, orbit), landing shake
   createLighting, // game.sun
   createSky,
   createAtmosphere,
