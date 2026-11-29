@@ -23,7 +23,9 @@ Once published: **https://supersix-1.github.io/erg/**
 | Show or hide the frame counter | F |
 | Show or hide the tuning panel | ` (the key under Esc) |
 
-Gamepad and touch controls arrive in milestone M8.
+On a phone: drag a thumb on the left half of the screen to steer, and press **Gas** or
+**Brake** on the right. This is a rough first version; proper touch controls and gamepad
+support arrive in milestone M8.
 
 ## Run it on your own computer
 

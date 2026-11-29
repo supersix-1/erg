@@ -72,6 +72,8 @@ export const tuning = {
   // --- Controls (src/input) -------------------------------------------------------
   input: {
     keyboardRamp: 0.2, // seconds for a key press to reach full throttle/steer
+    touchSteerPixels: 90, // how far (in screen pixels) to drag a thumb for full steering
+    touchDeadZonePixels: 8, // thumb movement smaller than this is ignored
   },
 
   // --- Camera (src/camera) --------------------------------------------------------

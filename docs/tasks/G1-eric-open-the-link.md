@@ -23,7 +23,7 @@ Prove the sharing pipeline works: the game opens from one link, with nothing to 
 - A warm sky with a low sun, pale sand dunes, and a blocky vehicle.
 - A small counter in the top-left corner showing frames per second.
 - On the laptop: **W A S D** (or the arrow keys) drives. **F** hides the counter. The **`** key (under Esc) opens the tuning panel.
-- On the phone: the same picture. There are no touch controls yet (milestone M8).
+- On the phone: the same picture, with rough touch controls. Drag a thumb on the left half to steer; press **Gas** or **Brake** on the right. (Proper touch controls come in milestone M8.)
 
 ## Sign off
 Tell the assistant "M1 works", or run `npm run tasks -- set G1 done`.
