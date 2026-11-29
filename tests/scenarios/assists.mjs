@@ -129,7 +129,14 @@ function flipAndReset({ rollDeg, driveSeconds }) {
 /** Runs in the page: drop the skiff from high up, hold some keys for a while, and report how it turned. */
 function airTest({ keys, seconds, lift }) {
   const t = window.__v4;
+  // Let go of every key and wait long enough for the keyboard's smoothing to run down to zero BEFORE
+  // placing the skiff. The game eases a held key in and out over `input.keyboardRamp` (0.2 s), and
+  // placing the skiff does not reset that easing. Without this wait, the steering left over from the
+  // previous test (it ended with a key held) leaks into this one: air control adds no push or brake
+  // when no key is held, so any spin it gave stays, and "W changes the pitch, not the roll" read
+  // -2.4 degrees on a slow machine (on a fast one, real frames between the calls happened to drain it).
   t.keys([]);
+  t.erg.advance(0.5);
   t.place({ x: 0, z: 0, yawDeg: 0, lift, speed: 0 });
   t.erg.advance(0.2);
   const before = t.pose();
