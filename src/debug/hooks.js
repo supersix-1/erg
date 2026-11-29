@@ -18,6 +18,14 @@ export function installTestHooks(game) {
       for (let i = 0; i < steps; i++) game.tick(1 / 60, { render: false });
     },
     /**
+     * Test helper (task V3): drop the vehicle from `height` metres above where it would rest, level, facing the
+     * way it already faces and moving forward at 15 m/s. The landing then plays out as the game runs.
+     * It is the "vehicle:place" request with a lift, so it also forgets any earlier motion or spin.
+     */
+    drop(height) {
+      game.events.emit('vehicle:place', { lift: height, speed: 15 });
+    },
+    /**
      * Look at the vehicle from a fixed offset in metres, e.g. view(8, 2, 0) is from its
      * right side and view(0, 30, 0.01) is from above. view() with no numbers goes back to normal.
      */
