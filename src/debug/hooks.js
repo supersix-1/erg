@@ -3,6 +3,10 @@
 // It has no effect on normal play.
 import { Vector3 } from 'three/webgpu';
 
+const RAD2DEG = 180 / Math.PI;
+const scratchUp = new Vector3();
+const scratchForward = new Vector3();
+
 /** @param {import('../types.js').Game} game */
 export function installTestHooks(game) {
   window.__erg = {
@@ -34,6 +38,11 @@ export function installTestHooks(game) {
           speed: v.speed,
           grounded: v.grounded,
           groundHeight: game.terrain.heightAt(v.position.x, v.position.z),
+          up: scratchUp.set(0, 1, 0).applyQuaternion(v.quaternion).toArray(), // the hull's up direction
+          // Compass heading of the nose in degrees: 0 = facing -Z, 90 = facing +X (turning right makes it grow).
+          headingDeg: (Math.atan2(scratchForward.set(0, 0, -1).applyQuaternion(v.quaternion).x, -scratchForward.z) * RAD2DEG + 360) % 360,
+          groundedContacts: v.contacts.filter((c) => c.grounded).length,
+          angularSpeed: v.angularVelocity.length(), // radians per second
         },
         camera: game.camera.position.toArray(),
       };

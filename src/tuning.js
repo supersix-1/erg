@@ -56,16 +56,89 @@ export const tuning = {
   // (the sand yacht) is a new entry, not a rewrite.
   vehicles: {
     skiff: {
-      // Stand-in arcade values. Task V1 replaces these with the real physics settings.
-      standIn: {
-        topSpeed: 25, // m/s (about 90 km/h)
-        acceleration: 9,
-        braking: 16,
-        drag: 0.35,
-        turnRateDeg: 70, // degrees per second at full steering
-        rideHeight: 0.9,
-      },
+      // Hull box. The model's origin and the body's position are the middle of this box.
+      // Hull-local axes: +X right, +Y up, -Z forward (so +Z is the back).
       size: { width: 2.6, height: 1.1, length: 5.2 },
+
+      // Weight and balance. The centre of mass is measured from the hull centre: low,
+      // and a little toward the back so the skiff lands tail-first and stays planted.
+      mass: 3000, // kg
+      comY: -0.45, // metres; negative = below the hull centre
+      comZ: 0.3, // metres; positive = toward the back
+      // How hard it is to start the hull spinning (kg m^2). Bigger = lazier, steadier.
+      inertiaPitch: 9000, // nose up/down
+      inertiaYaw: 10000, // turning left/right
+      inertiaRoll: 3500, // leaning side to side
+
+      // Stiff safety springs at the hull's 8 corners so it can never sink into the sand
+      // (they also let it rest and slide on its belly or roof after a flip).
+      hull: {
+        stiffness: 100000, // N per metre of sinking
+        damping: 6000, // N s/m
+        maxForce: 80000, // N per corner
+        grip: 0.5, // sliding friction of the hull on sand
+        gripStiffness: 12000, // how firmly the hull friction holds (higher = sticks instead of creeping)
+      },
+
+      // The two rear tread units. Each is a row of hidden spring contacts. They carry
+      // most of the weight and all of the drive.
+      tread: {
+        x: 1.3, // metres each side of the centre line
+        frontZ: -0.2, // first contact (front of the tread), hull-local Z
+        rearZ: 2.4, // last contact (back of the tread)
+        count: 6, // contacts per tread (more than the 4 visible wheels)
+        // Spring and damper, per contact.
+        travel: 0.8, // metres from fully extended to fully squeezed
+        stiffness: 8000, // N per metre of compression
+        compressionDamping: 800, // N s/m while squeezing
+        reboundDamping: 1500, // N s/m while springing back out
+        maxForce: 30000, // N: no single contact can push harder than this
+        // Grip, per contact. A contact can never push sideways or lengthwise harder
+        // than (how hard it presses into the sand) x (these friction numbers).
+        muLong: 1.3, // lengthwise: strong, so the tread can really drive
+        muSide: 0.9, // sideways: medium, so the tail can slide out
+        gripStiffness: 8000, // how quickly grip builds up as slip grows (higher = holds firmer, but too high jitters)
+        speedSoftening: 3, // m/s: grip builds up more gently at speed (lower = softer, smoother steering at speed)
+        // Engine and brakes, per tread.
+        driveForce: 9500, // N of push at a standstill
+        topSpeed: 28.5, // m/s: the engine has no push left at this track speed
+        reverseTopSpeed: 8, // m/s backwards
+        reverseFactor: 0.5, // reverse pushes this fraction as hard
+        brakeForce: 10000, // N of braking
+        idleBrakeForce: 5000, // N of gentle holding brake when no pedal is pressed (stops it creeping down slopes)
+        idleBrakeSpeed: 2, // m/s: the holding brake fades out by this speed
+        parkSpeed: 0.3, // m/s: with no pedal pressed and slower than this, the treads lock (parked)
+        trackMass: 400, // kg: weight of the spinning track and drivetrain (it makes the skiff feel a bit heavier when accelerating)
+        rollingResistance: 0.06, // fraction of the load lost to rolling through sand
+        // Tank-style steering: at low speed the outer tread pushes harder and the
+        // inner one less, by this fraction, fading out by 'differentialFadeSpeed'.
+        turnDifferential: 0.45,
+        differentialFadeSpeed: 8, // m/s
+      },
+
+      // The two front skis. They carry little weight, barely resist going forward,
+      // and refuse to slide sideways along the way they point: that is what steers.
+      ski: {
+        x: 1.1,
+        frontZ: -2.9,
+        rearZ: -2.3,
+        count: 2, // contacts per ski
+        travel: 0.9,
+        stiffness: 4700,
+        compressionDamping: 400,
+        reboundDamping: 900,
+        maxForce: 20000,
+        muLong: 0.06, // very low: skis glide
+        muSide: 1.0, // sideways: skis bite hard (a little harder than the treads, so the nose lets go before the tail does)
+        gripStiffness: 3000,
+        speedSoftening: 3,
+        maxSteerDeg: 30, // ski angle at full steering when going slowly
+        // At speed, full steering is limited: the ski angle never goes past the one that would give
+        // this much sideways acceleration (m/s^2) if the skis did not slip. They do slip, so the real
+        // sideways acceleration is a fraction of it. Higher = sharper turns at speed; too high and a
+        // full-lock turn at speed spins out.
+        maxLateralAccel: 16,
+      },
     },
   },
 
