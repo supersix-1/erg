@@ -1,49 +1,53 @@
-// Decides where the camera is and what it looks at.
+// The camera manager. Decides which camera "mode" (chase, and later cinematic and orbit) is
+// moving the camera, switches between them when the player presses the camera button, and
+// then runs "effects" (such as landing shake) that nudge whatever the mode just did.
 //
-// STAND-IN: a simple follow camera that sits behind and above the vehicle. Task C2
-// replaces it with the real chase camera (lag in turns, pulls back at speed, holds
-// its height over jumps) and task C3 adds the other views and landing shake.
-import * as THREE from 'three/webgpu';
-import { damp } from '../core/math.js';
+// A mode is a small object `{ update(dt) }` that places `game.camera`. Modes and effects add
+// themselves with `game.cameraRig.register` and `game.cameraRig.addEffect`.
+import { createChaseCamMode } from './chaseCam.js';
 
 /** @param {import('../types.js').Game} game @returns {import('../types.js').System} */
 export function createCameraRig(game) {
-  const t = game.tuning.camera;
-  const camera = game.camera;
-  const forward = new THREE.Vector3();
-  const wanted = new THREE.Vector3();
-  const lookAt = new THREE.Vector3();
-  let first = true;
+  /** @type {Map<string, {update: (dt: number) => void}>} */
+  const modes = new Map();
+  /** @type {((dt: number) => void)[]} */
+  const effects = [];
+  let current = '';
+
+  /** @type {import('../types.js').CameraRig} */
+  const rig = {
+    register(name, mode) {
+      if (modes.has(name)) throw new Error(`camera mode "${name}" is already registered`);
+      modes.set(name, mode);
+      if (!current) current = name; // the first one registered is shown first
+    },
+    next() {
+      const names = [...modes.keys()];
+      if (names.length === 0) return;
+      current = names[(names.indexOf(current) + 1) % names.length];
+      game.events.emit('camera:mode', { name: current });
+    },
+    get mode() {
+      return current;
+    },
+    addEffect(effect) {
+      effects.push(effect);
+      return () => {
+        const i = effects.indexOf(effect);
+        if (i >= 0) effects.splice(i, 1);
+      };
+    },
+  };
+  game.cameraRig = rig;
+
+  rig.register('chase', createChaseCamMode(game));
+  game.events.on('action:camera', () => rig.next());
 
   return {
     name: 'camera',
     update(dt) {
-      const v = game.vehicle;
-      // Flatten the vehicle's forward direction so the camera does not tilt with the hull.
-      forward.set(0, 0, -1).applyQuaternion(v.quaternion);
-      forward.y = 0;
-      forward.normalize();
-
-      wanted.copy(v.position).addScaledVector(forward, -t.distance);
-      wanted.y += t.height;
-      if (first) {
-        camera.position.copy(wanted);
-        first = false;
-      } else {
-        camera.position.x = damp(camera.position.x, wanted.x, 6, dt);
-        camera.position.y = damp(camera.position.y, wanted.y, 4, dt);
-        camera.position.z = damp(camera.position.z, wanted.z, 6, dt);
-      }
-      // Never let the camera sink into a dune.
-      const floor = game.terrain.heightAt(camera.position.x, camera.position.z) + t.minClearance;
-      if (camera.position.y < floor) camera.position.y = floor;
-
-      lookAt.copy(v.position).addScaledVector(forward, t.lookAhead);
-      camera.lookAt(lookAt);
-      if (camera.fov !== t.fov) {
-        camera.fov = t.fov;
-        camera.updateProjectionMatrix();
-      }
+      modes.get(current)?.update(dt);
+      for (const effect of effects) effect(dt);
     },
   };
 }

@@ -46,6 +46,7 @@
  * @property {import('three').Vector3} position World position of the hull centre.
  * @property {import('three').Quaternion} quaternion  Orientation. Local -Z is forward, +X is right, +Y is up.
  * @property {import('three').Vector3} velocity World velocity, m/s.
+ * @property {import('three').Vector3} angularVelocity  How fast the hull is spinning, in radians per second, about the world axes.
  * @property {number} speed                     Forward speed in m/s (negative when reversing).
  * @property {boolean} grounded                 True if any tread contact touches the sand.
  * @property {number} airTime                   Seconds since the vehicle left the ground (0 when grounded).
@@ -76,7 +77,13 @@
  * @property {{paused: boolean}} game:paused
  * @property {{path: string, value: unknown}} tuning:changed  A debug-panel slider moved.
  * @property {{impactSpeed: number, position: import('three').Vector3}} vehicle:landing
- *   A hard landing. impactSpeed is the downward speed in m/s at touchdown. (Sent from task V3 on.)
+ *   The vehicle touched down after more than 0.15 s in the air. impactSpeed is the downward speed in m/s at
+ *   touchdown. Listeners decide what counts as "hard".
+ * @property {{x?: number, z?: number, yawDeg?: number, lift?: number, speed?: number}} vehicle:place
+ *   A request TO the vehicle (used by tests and tools): stand it upright and level at (x, z) (default: where it is),
+ *   facing yawDeg (0 = -Z, 90 = +X; default: the way it is heading), `lift` metres above its resting height,
+ *   moving forward at `speed` m/s with no spin.
+ * @property {{name: string}} camera:mode  The player switched camera view. `name` is the new view. (Sent from task C2 on.)
  * @property {{width: number, height: number}} resize
  * @property {{name: string, value: unknown}} settings:changed  The player changed a setting.
  */
@@ -103,6 +110,19 @@
  */
 
 /**
+ * The camera manager (task C2), published as game.cameraRig. It owns game.camera: exactly
+ * one "mode" (chase, and later cinematic and orbit) moves it each frame, then every
+ * "effect" (such as landing shake) may nudge it.
+ * @typedef {object} CameraRig
+ * @property {(name: string, mode: {update: (dt: number) => void}) => void} register
+ *   Add a camera view. The first one registered is the one shown at the start.
+ * @property {() => void} next  Switch to the next view (wraps round) and emit `camera:mode`.
+ * @property {string} mode  Name of the view in use right now.
+ * @property {(effect: (dt: number) => void) => (() => void)} addEffect
+ *   Run `effect(dt)` after the mode every frame. Returns a function that removes it.
+ */
+
+/**
  * The one object every system receives. Systems add their public part to it
  * (terrain sets game.terrain, the vehicle sets game.vehicle, and so on).
  * @typedef {object} Game
@@ -117,6 +137,7 @@
  * @property {'webgpu'|'webgl'} backend
  * @property {import('three').Scene} scene
  * @property {import('three').PerspectiveCamera} camera
+ * @property {CameraRig} cameraRig  From task C2.
  * @property {{RAPIER: typeof import('@dimforge/rapier3d-compat'), world: import('@dimforge/rapier3d-compat').World}} physics
  * @property {{direction: import('three').Vector3, light: import('three').DirectionalLight}} sun
  *   `direction` points from the ground toward the sun.
@@ -127,6 +148,10 @@
  * @property {Deform} [deform]        From task T4.
  * @property {Particles} [particles]  From task F1.
  * @property {{fps: number, frameMs: number}} stats
+ * @property {{cells: number, vertices: number, maxBuildMs: number, buildMs: number, pending: number}} [terrainStats]
+ *   From task T2: how many terrain squares are on screen, their total vertex count, the most
+ *   milliseconds any one frame spent building squares, this frame's build time, and how many
+ *   wanted squares are not on screen yet. Updated in place by the terrain system.
  * @property {import('three').Vector3 | null} debugView  Test-only camera override (see src/debug/hooks.js).
  * @property {boolean} paused
  * @property {{elapsed: number, frame: number}} time  Game time in seconds (stops while paused).
