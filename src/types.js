@@ -46,6 +46,7 @@
  * @property {import('three').Vector3} position World position of the hull centre.
  * @property {import('three').Quaternion} quaternion  Orientation. Local -Z is forward, +X is right, +Y is up.
  * @property {import('three').Vector3} velocity World velocity, m/s.
+ * @property {import('three').Vector3} angularVelocity  How fast the hull is spinning, in radians per second, about the world axes.
  * @property {number} speed                     Forward speed in m/s (negative when reversing).
  * @property {boolean} grounded                 True if any tread contact touches the sand.
  * @property {number} airTime                   Seconds since the vehicle left the ground (0 when grounded).
@@ -76,7 +77,12 @@
  * @property {{paused: boolean}} game:paused
  * @property {{path: string, value: unknown}} tuning:changed  A debug-panel slider moved.
  * @property {{impactSpeed: number, position: import('three').Vector3}} vehicle:landing
- *   A hard landing. impactSpeed is the downward speed in m/s at touchdown. (Sent from task V3 on.)
+ *   The vehicle touched down after more than 0.15 s in the air. impactSpeed is the downward speed in m/s at
+ *   touchdown. Listeners decide what counts as "hard".
+ * @property {{x?: number, z?: number, yawDeg?: number, lift?: number, speed?: number}} vehicle:place
+ *   A request TO the vehicle (used by tests and tools): stand it upright and level at (x, z) (default: where it is),
+ *   facing yawDeg (0 = -Z, 90 = +X; default: the way it is heading), `lift` metres above its resting height,
+ *   moving forward at `speed` m/s with no spin.
  * @property {{width: number, height: number}} resize
  * @property {{name: string, value: unknown}} settings:changed  The player changed a setting.
  */
