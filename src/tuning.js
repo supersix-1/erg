@@ -45,6 +45,17 @@ export const tuning = {
   terrain: {
     duneHeight: 14, // metres from trough to crest (placeholder dunes)
     duneSpacing: 130, // metres between crests (placeholder dunes)
+
+    // The endless mesh (src/terrain/terrain.js and chunks.js, task T2). The sand is built from
+    // square pieces around the vehicle; every piece has the same number of points, so far ones
+    // are automatically coarser.
+    splitFactor: 1.5, // a square splits into four when the vehicle is closer than this x its size (bigger = sharper far dunes, more triangles)
+    minCell: 16, // metres: the smallest square, right under the vehicle (0.5 m between points)
+    cellVerts: 33, // points along one side of every square
+    viewDistance: 2000, // metres: squares farther than this are not drawn (the haze hides the edge)
+    skirtDepth: 0.02, // how far each square's edge strip hangs down, as a fraction of the square's size
+    buildBudgetMs: 3, // most milliseconds per frame spent building new squares (used when many are waiting)
+    calmBuildMs: 1, // ...and when only a few are waiting, so the work is spread thinly instead of in bursts
   },
   // --- Sand surface look (src/terrain/sandMaterial.js) ----------------------------
   sand: {

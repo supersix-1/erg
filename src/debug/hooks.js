@@ -36,6 +36,12 @@ export function installTestHooks(game) {
           groundHeight: game.terrain.heightAt(v.position.x, v.position.z),
         },
         camera: game.camera.position.toArray(),
+        terrain: game.terrainStats && {
+          cells: game.terrainStats.cells,
+          vertices: game.terrainStats.vertices,
+          maxBuildMs: game.terrainStats.maxBuildMs,
+          pending: game.terrainStats.pending,
+        },
       };
     },
   };
