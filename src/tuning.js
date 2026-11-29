@@ -112,6 +112,38 @@ export const tuning = {
       // Hull-local axes: +X right, +Y up, -Z forward (so +Z is the back).
       size: { width: 2.6, height: 1.1, length: 5.2 },
 
+      // How the placeholder model looks and moves (src/vehicle/skiffVisual.js, task V2). Only the
+      // picture changes: none of these touch the driving. Wheels and skis follow the hidden
+      // spring contacts below, so they always sit on the sand the physics sees.
+      visual: {
+        // Road wheels (4 per tread).
+        wheelRadius: 0.4, // metres
+        wheelWidth: 0.44,
+        wheelSmoothing: 30, // per second: how tightly a wheel follows its spring (bigger = snappier, smaller = smoother but laggier)
+        postWidth: 0.14, // the post joining each wheel to the tread block
+        // The flat block over each tread, which the wheels hang from and rise into.
+        treadBlockWidth: 0.5,
+        treadBlockHeight: 0.7,
+        treadBlockY: 0, // height of the block's middle above the hull centre
+        treadBlockMargin: 0.1, // metres the block sticks out past the first and last wheel
+        // Hull slab, cab and cargo box (shares of the hull box in 'size').
+        hullShare: 0.62, // how much of the hull's height the slab takes (the cab and cargo box fill the rest)
+        cabLength: 0.3, // share of the hull length
+        cabZ: -0.22, // where the cab's middle is, as a share of the hull length (negative = toward the front)
+        cargoLength: 0.25,
+        cargoZ: 0.25,
+        // Skis and their arms.
+        skiWidth: 0.45,
+        skiLength: 1.6,
+        skiThickness: 0.08,
+        skiMaxPitchDeg: 35, // a ski never tilts further than this
+        skiSmoothing: 30, // per second, like wheelSmoothing
+        skiArmThickness: 0.14,
+        skiArmInset: 0.7, // where the arm joins the hull: this share of the ski's sideways distance...
+        skiArmBack: 1.0, // ...this many metres back from the nose...
+        skiArmHeight: 0.2, // ...and this many metres above the belly
+      },
+
       // Weight and balance. The centre of mass is measured from the hull centre: low,
       // and a little toward the back so the skiff lands tail-first and stays planted.
       mass: 3000, // kg
