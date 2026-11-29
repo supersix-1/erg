@@ -112,6 +112,38 @@ export const tuning = {
       // Hull-local axes: +X right, +Y up, -Z forward (so +Z is the back).
       size: { width: 2.6, height: 1.1, length: 5.2 },
 
+      // How the placeholder model looks and moves (src/vehicle/skiffVisual.js, task V2). Only the
+      // picture changes: none of these touch the driving. Wheels and skis follow the hidden
+      // spring contacts below, so they always sit on the sand the physics sees.
+      visual: {
+        // Road wheels (4 per tread).
+        wheelRadius: 0.4, // metres
+        wheelWidth: 0.44,
+        wheelSmoothing: 30, // per second: how tightly a wheel follows its spring (bigger = snappier, smaller = smoother but laggier)
+        postWidth: 0.14, // the post joining each wheel to the tread block
+        // The flat block over each tread, which the wheels hang from and rise into.
+        treadBlockWidth: 0.5,
+        treadBlockHeight: 0.7,
+        treadBlockY: 0, // height of the block's middle above the hull centre
+        treadBlockMargin: 0.1, // metres the block sticks out past the first and last wheel
+        // Hull slab, cab and cargo box (shares of the hull box in 'size').
+        hullShare: 0.62, // how much of the hull's height the slab takes (the cab and cargo box fill the rest)
+        cabLength: 0.3, // share of the hull length
+        cabZ: -0.22, // where the cab's middle is, as a share of the hull length (negative = toward the front)
+        cargoLength: 0.25,
+        cargoZ: 0.25,
+        // Skis and their arms.
+        skiWidth: 0.45,
+        skiLength: 1.6,
+        skiThickness: 0.08,
+        skiMaxPitchDeg: 35, // a ski never tilts further than this
+        skiSmoothing: 30, // per second, like wheelSmoothing
+        skiArmThickness: 0.14,
+        skiArmInset: 0.7, // where the arm joins the hull: this share of the ski's sideways distance...
+        skiArmBack: 1.0, // ...this many metres back from the nose...
+        skiArmHeight: 0.2, // ...and this many metres above the belly
+      },
+
       // Weight and balance. The centre of mass is measured from the hull centre: low,
       // and a little toward the back so the skiff lands tail-first and stays planted.
       mass: 3000, // kg
@@ -143,7 +175,15 @@ export const tuning = {
         travel: 0.8, // metres from fully extended to fully squeezed
         stiffness: 8000, // N per metre of compression
         compressionDamping: 800, // N s/m while squeezing
-        reboundDamping: 1500, // N s/m while springing back out
+        reboundDamping: 1500, // N s/m while springing back out (more than squeezing, so it settles instead of bouncing)
+        // Landings (task V3). The damper gets extra strength the faster the spring is squeezed, so ordinary
+        // bumps stay smooth but a big drop is caught: damping force = (damping + dampingQuad x speed) x speed.
+        dampingQuad: 200, // N s^2/m^2, for squeezing and springing back alike
+        // Bump stop: in the last part of the travel the spring stiffens smoothly and the damper strengthens,
+        // so a landing is caught firmly instead of bottoming out, and its energy is soaked up, not thrown back.
+        bumpStart: 0.8, // fraction of the travel where the bump stop begins (0.8 = the last 20%)
+        bumpForce: 20000, // N the bump stop adds to the spring at full travel
+        bumpDamping: 10, // times more damping at full travel (10 = eleven times the usual)
         maxForce: 30000, // N: no single contact can push harder than this
         // Grip, per contact. A contact can never push sideways or lengthwise harder
         // than (how hard it presses into the sand) x (these friction numbers).
@@ -179,6 +219,12 @@ export const tuning = {
         stiffness: 4700,
         compressionDamping: 400,
         reboundDamping: 900,
+        // Landing damping and bump stop, as for the treads. A landing is shared out between skis and treads, and
+        // too little here lets the nose dive, so the ski damper is nearly as strong as the tread's.
+        dampingQuad: 190,
+        bumpStart: 0.8,
+        bumpForce: 6000,
+        bumpDamping: 10,
         maxForce: 20000,
         muLong: 0.06, // very low: skis glide
         muSide: 1.0, // sideways: skis bite hard (a little harder than the treads, so the nose lets go before the tail does)
@@ -190,6 +236,38 @@ export const tuning = {
         // sideways acceleration is a fraction of it. Higher = sharper turns at speed; too high and a
         // full-lock turn at speed spins out.
         maxLateralAccel: 16,
+      },
+
+      // Driving helpers (src/vehicle/assists.js, task V4): small invisible nudges. Each has an
+      // on/off number (1 = on, 0 = off) and its strengths.
+      assists: {
+        // In the air, steering leans the skiff and throttle/brake tip its nose, so you can line up a landing.
+        airControl: 1,
+        airRollTorque: 2500, // N m of lean at full steering (about 20 degrees of lean after holding it for one second)
+        airPitchTorque: 4500, // N m of nose tipping at full throttle (nose down) or brake (nose up): about 14 degrees after one second
+        airControlRamp: 0.1, // seconds in the air before it is at full strength (so tiny hops over bumps do not wobble)
+        airRollLimitDeg: 40, // air control never leans the skiff further than this (holding a key through a long jump will not roll it over)
+        airPitchLimitDeg: 40, // ...or tips the nose further than this
+        airLimitSoftDeg: 15, // degrees before a limit where the push fades out and a brake builds up
+        airLimitBrake: 3, // that brake, as a multiple of the push: it stops a skiff that is still turning toward a limit
+        // A gentle push back toward upright once the skiff is leaned well past any normal turn.
+        antiFlip: 1,
+        antiFlipStartDeg: 60, // lean angle where it starts (a hard turn leans about 15 to 25)
+        antiFlipRampDeg: 30, // degrees further over where it is at full strength
+        antiFlipTorque: 12000, // N m at full strength
+        // R stands the skiff upright and at rest, this far up, facing the way it was heading.
+        flipReset: 1,
+        flipResetLift: 1, // metres
+        // The sand resists more the harder the treads press into it, so climbing a soft face is work.
+        sandDrag: 1,
+        sandDragStrength: 0.03, // extra resistance as a fraction of the load on the treads (0.03 = 3%)
+        sandDragFadeSpeed: 1.5, // m/s: slower than this the drag fades out, so a parked skiff stays put
+        sandDragMaxLoad: 2, // the load counted never exceeds this many times the skiff's weight (hard landings are not extra sticky)
+        // Slightly more sideways grip when heading down a slope: descents feel fast but controllable.
+        downhillBoost: 1,
+        downhillGrip: 0.2, // extra sideways grip at full effect (0.2 = 20% more)
+        downhillFullDeg: 20, // slope where that is reached
+        downhillSpeed: 6, // m/s: it fades in with speed, so nothing changes at a crawl
       },
     },
   },
@@ -233,5 +311,49 @@ export const tuning = {
     sightHeight: 0.5, // metres above the vehicle centre that the camera tries to see
     lineClearance: 0.3, // metres the line from camera to vehicle keeps above the sand
     liftRelease: 2.5, // how quickly the camera sinks back after being raised over a crest
+
+    // Landing shake and the speed rumble (task C3). "Trauma" is a 0..1 number that jumps up on a
+    // hard landing and drains away. The shake grows with trauma squared, so small bumps are subtle
+    // and big ones thump. The player can switch shake off in settings.
+    shakeMaxOffset: 0.35, // metres: the most the picture can slide sideways or up and down (at full trauma)
+    shakeMaxTiltDeg: 2.5, // degrees: the most the picture can tilt (at full trauma)
+    shakeFrequency: 7, // how fast the shake wobbles (bigger = a faster, more jittery shudder)
+    shakeDecay: 1.4, // trauma drained per second (bigger = a shorter shake)
+    shakeLandingMinSpeed: 3, // m/s: touching down slower than this adds no shake
+    shakeLandingFullSpeed: 12, // m/s: touching down this fast (or faster) gives the biggest shake
+    shakeLandingTrauma: 1, // trauma added by a landing at shakeLandingFullSpeed (0..1)
+    rumbleOffset: 0.03, // metres of constant tremble at rumbleSpeed (0 = no rumble)
+    rumbleTiltDeg: 0.2, // degrees of constant tilt wobble at rumbleSpeed
+    rumbleSpeed: 28, // m/s at which the rumble is at full strength (it grows smoothly from standstill)
+    rumbleFrequency: 23, // how fast the rumble trembles (per second)
+
+    // Cinematic view (task C3): low, just outside the right tread, looking forward along the vehicle.
+    cineSide: 3.0, // metres to the right of the vehicle's centre line
+    cineBack: 1.5, // metres behind the vehicle's centre
+    cineDrop: 0.45, // metres below the vehicle's centre (about 0.45 m above the sand)
+    cineMinClearance: 0.45, // the view never gets closer to the sand than this
+    cineLookAhead: 8, // metres in front of the vehicle that the view aims at
+    cineLookIn: 3.8, // how far the aim point is moved across, toward the vehicle (0 = look straight along it)
+    cineLookHeight: 0.15, // metres above the vehicle's centre that it aims at
+    cineFov: 72, // field of view in degrees at rest
+    cineFarFov: 88, // field of view at speedFull (a wide lens at speed makes the sand streak past)
+    cineHeadingRate: 4, // how quickly the view swings round with the vehicle (smaller = more lag)
+    cineVerticalRate: 8, // how quickly the view follows the vehicle up and down
+
+    // Orbit view (task C3): circle the vehicle by dragging, zoom with the wheel or a pinch.
+    orbitFov: 50, // field of view in degrees (a calmer lens than the chase view, good for screenshots)
+    orbitStartDistance: 10, // metres from the vehicle when you switch to this view
+    orbitStartPitchDeg: 15, // how high it starts, in degrees above the level of the vehicle
+    orbitStartAzimuthDeg: 35, // how far round to the vehicle's right it starts (0 = straight behind, 90 = beside it)
+    orbitMinDistance: 4.5, // metres: closest you can zoom (the vehicle is 5 m long, so this keeps the lens outside it)
+    orbitMaxDistance: 80, // metres: farthest you can zoom
+    orbitMinPitchDeg: -10, // lowest the view can look from, in degrees above the level of the vehicle
+    orbitMaxPitchDeg: 85, // highest (90 would be straight down)
+    orbitMinClearance: 0.5, // the view never gets closer to the sand than this, however you drag
+    orbitFocusHeight: 0.6, // metres above the vehicle's centre that the view circles around
+    orbitDragDegPerPixel: 0.3, // degrees of circling per pixel of mouse or finger drag
+    orbitZoomRate: 0.0015, // zoom per mouse-wheel unit (a wheel notch is about 100 units)
+    orbitRate: 12, // how quickly the view catches up with your drag (bigger = snappier)
+    orbitSpinDeg: 8, // degrees per second the view circles by itself, until you first drag or zoom (0 = never)
   },
 };
