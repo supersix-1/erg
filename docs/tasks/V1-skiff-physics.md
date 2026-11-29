@@ -2,7 +2,7 @@
 id: V1
 title: Skiff physics: a rigid body riding on spring contacts
 milestone: M3
-status: todo
+status: in-progress
 who: agent
 depends: [S0]
 owns: [src/vehicle/vehicle.js, src/vehicle/contacts.js, src/vehicle/suspension.js, src/vehicle/traction.js, src/vehicle/assists.js, tests/unit/vehicle.test.js, tests/unit/suspension.test.js, tests/unit/traction.test.js, tests/scenarios/driving.mjs]

@@ -2,7 +2,7 @@
 id: T2
 title: Endless terrain that gets coarser with distance
 milestone: M2
-status: todo
+status: in-progress
 who: agent
 depends: [S0]
 owns: [src/terrain/terrain.js, src/terrain/chunks.js, tests/unit/chunks.test.js, tests/scenarios/terrain.mjs]

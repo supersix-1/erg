@@ -2,7 +2,7 @@
 id: T1
 title: Real dune shapes
 milestone: M2
-status: todo
+status: in-progress
 who: agent
 depends: [S0]
 owns: [src/terrain/dunes.js, tests/unit/dunes.test.js]

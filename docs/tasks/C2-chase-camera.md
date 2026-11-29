@@ -2,7 +2,7 @@
 id: C2
 title: Chase camera
 milestone: M5
-status: todo
+status: in-progress
 who: agent
 depends: [S0]
 owns: [src/camera/cameraRig.js, src/camera/chaseCam.js, tests/unit/chaseCam.test.js, tests/scenarios/camera.mjs]

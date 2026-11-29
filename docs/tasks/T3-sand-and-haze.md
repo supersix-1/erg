@@ -2,7 +2,7 @@
 id: T3
 title: Basic sand colour and distance haze
 milestone: M2
-status: todo
+status: in-progress
 who: agent
 depends: [S0]
 owns: [src/terrain/sandMaterial.js, src/render/atmosphere.js, tests/scenarios/haze.mjs]
