@@ -2,7 +2,7 @@
 id: G1
 title: Open the published link on a laptop and a phone
 milestone: M1
-status: todo
+status: done
 who: eric
 depends: [S0]
 owns: []
@@ -27,3 +27,6 @@ Prove the sharing pipeline works: the game opens from one link, with nothing to 
 
 ## Sign off
 Tell the assistant "M1 works", or run `npm run tasks -- set G1 done`.
+
+## Notes
+Signed off by Eric on 2026-11-29: the published link opens on his phone, shows build `78a3db7`, and the rough touch controls appear and work on the plain link. Not yet tried on a laptop, so WebGPU on a desktop browser is still unseen (task P3 covers the browser table).
