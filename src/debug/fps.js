@@ -1,5 +1,6 @@
 // The frames-per-second counter in the top-left corner. Press F to show or hide it.
-// It also shows how long a frame takes and which graphics system is in use.
+// It also shows how long a frame takes, which graphics system is in use, and which
+// build of the game this is (so you can tell whether your browser has the latest one).
 
 /** @param {import('../types.js').Game} game @returns {import('../types.js').System} */
 export function createFpsCounter(game) {
@@ -32,7 +33,7 @@ export function createFpsCounter(game) {
       frames = 0;
       windowStart = now;
       if (visible) {
-        el.textContent = `${stats.fps.toFixed(0)} fps  ${stats.frameMs.toFixed(1)} ms\n${game.backend} · ${game.quality.name}`;
+        el.textContent = `${stats.fps.toFixed(0)} fps  ${stats.frameMs.toFixed(1)} ms\n${game.backend} · ${game.quality.name}\nbuild ${__BUILD__}`;
       }
     },
   };

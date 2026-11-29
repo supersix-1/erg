@@ -30,15 +30,12 @@ export function createTouch(game) {
   const isTouchDevice = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   let active = isTouchDevice || game.params.get('touch') === '1';
   root.hidden = !active;
-  window.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.pointerType !== 'touch' || active) return;
-      active = true;
-      root.hidden = false;
-    },
-    true,
-  );
+  const activate = () => {
+    active = true;
+    root.hidden = false;
+  };
+  window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && activate(), true);
+  window.addEventListener('touchstart', activate, { capture: true, passive: true }); // belt and braces for older browsers
 
   // Each control remembers which finger (pointer id) is on it, so two thumbs work at once.
   const steer = { id: null, startX: 0, value: 0 };
