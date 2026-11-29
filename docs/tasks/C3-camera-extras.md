@@ -2,7 +2,7 @@
 id: C3
 title: Landing shake and the extra camera views
 milestone: M5
-status: todo
+status: in-progress
 who: agent
 depends: [C2]
 owns: [src/camera/shake.js, src/camera/cinematicCam.js, src/camera/orbitCam.js, tests/unit/shake.test.js, tests/scenarios/camera-modes.mjs]

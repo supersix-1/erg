@@ -2,7 +2,7 @@
 id: V4
 title: Driving helpers: air control, anti-flip, reset, sand drag
 milestone: M4
-status: todo
+status: in-progress
 who: agent
 depends: [V1]
 owns: [src/vehicle/assists.js, tests/unit/assists.test.js, tests/scenarios/assists.mjs]

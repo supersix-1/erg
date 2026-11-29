@@ -2,7 +2,7 @@
 id: V3
 title: Long-travel suspension and good landings
 milestone: M4
-status: todo
+status: in-progress
 who: agent
 depends: [V1]
 owns: [src/vehicle/suspension.js, tests/unit/suspension.test.js, tests/scenarios/landing.mjs]

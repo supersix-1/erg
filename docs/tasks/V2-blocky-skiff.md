@@ -2,7 +2,7 @@
 id: V2
 title: Blocky skiff whose parts move with the suspension
 milestone: M3
-status: todo
+status: in-progress
 who: agent
 depends: [V1]
 owns: [src/vehicle/skiffVisual.js, tests/scenarios/skiff-visual.mjs]
