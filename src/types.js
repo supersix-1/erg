@@ -83,6 +83,7 @@
  *   A request TO the vehicle (used by tests and tools): stand it upright and level at (x, z) (default: where it is),
  *   facing yawDeg (0 = -Z, 90 = +X; default: the way it is heading), `lift` metres above its resting height,
  *   moving forward at `speed` m/s with no spin.
+ * @property {{name: string}} camera:mode  The player switched camera view. `name` is the new view. (Sent from task C2 on.)
  * @property {{width: number, height: number}} resize
  * @property {{name: string, value: unknown}} settings:changed  The player changed a setting.
  */
@@ -109,6 +110,19 @@
  */
 
 /**
+ * The camera manager (task C2), published as game.cameraRig. It owns game.camera: exactly
+ * one "mode" (chase, and later cinematic and orbit) moves it each frame, then every
+ * "effect" (such as landing shake) may nudge it.
+ * @typedef {object} CameraRig
+ * @property {(name: string, mode: {update: (dt: number) => void}) => void} register
+ *   Add a camera view. The first one registered is the one shown at the start.
+ * @property {() => void} next  Switch to the next view (wraps round) and emit `camera:mode`.
+ * @property {string} mode  Name of the view in use right now.
+ * @property {(effect: (dt: number) => void) => (() => void)} addEffect
+ *   Run `effect(dt)` after the mode every frame. Returns a function that removes it.
+ */
+
+/**
  * The one object every system receives. Systems add their public part to it
  * (terrain sets game.terrain, the vehicle sets game.vehicle, and so on).
  * @typedef {object} Game
@@ -123,6 +137,7 @@
  * @property {'webgpu'|'webgl'} backend
  * @property {import('three').Scene} scene
  * @property {import('three').PerspectiveCamera} camera
+ * @property {CameraRig} cameraRig  From task C2.
  * @property {{RAPIER: typeof import('@dimforge/rapier3d-compat'), world: import('@dimforge/rapier3d-compat').World}} physics
  * @property {{direction: import('three').Vector3, light: import('three').DirectionalLight}} sun
  *   `direction` points from the ground toward the sun.

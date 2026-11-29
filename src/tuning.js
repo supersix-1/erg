@@ -162,10 +162,35 @@ export const tuning = {
 
   // --- Camera (src/camera) --------------------------------------------------------
   camera: {
-    fov: 60,
-    distance: 9, // metres behind the vehicle
-    height: 3.6, // metres above the vehicle
-    lookAhead: 4, // metres in front of the vehicle the camera looks at
+    // The chase camera has a "resting" view (these four) and a "flat out" view (the far* values).
+    // It slides smoothly from one to the other as your speed goes from 0 to speedFull.
+    fov: 60, // field of view in degrees at rest (bigger = wider picture)
+    distance: 9, // metres behind the vehicle at rest
+    height: 3.6, // metres above the vehicle at rest
+    lookAhead: 4, // metres in front of the vehicle the camera looks at, at rest
     minClearance: 1.0, // camera never gets closer than this to the sand
+    // Pulling back with speed (task C2).
+    speedFull: 28, // m/s at which the camera is fully pulled back
+    speedRate: 2, // how quickly the view follows your speed (bigger = quicker)
+    farFov: 74, // field of view at speedFull
+    farDistance: 14, // metres behind the vehicle at speedFull
+    farHeight: 4.8, // metres above the vehicle at speedFull
+    farLookAhead: 9, // metres ahead the camera looks at speedFull
+    // Swinging round in turns and slides.
+    headingRate: 3.5, // how quickly the camera swings behind you (smaller = more lag, more side-on view)
+    movementBlend: 0.7, // 0 = stay behind where the nose points, 1 = stay behind where you are travelling (0..1)
+    movementMinSpeed: 3, // m/s: slower than this the camera ignores the travel direction
+    movementFullSpeed: 9, // m/s: faster than this the travel direction counts fully
+    reverseSpeed: 1, // m/s backwards before the camera treats you as reversing (so it does not swing round)
+    // Height follow and jumps.
+    verticalRate: 5, // how quickly the camera follows the vehicle up and down on the ground
+    airVerticalRate: 0.9, // the same while airborne: low, so the camera holds its height and jumps look big
+    airDelay: 0.05, // seconds in the air before the camera starts holding its height
+    airBlendRate: 6, // how quickly the camera switches between ground and air following
+    airMaxLag: 3, // metres the vehicle may rise above or fall below the camera's aim, so it stays in frame
+    // Keeping dunes out of the way.
+    sightHeight: 0.5, // metres above the vehicle centre that the camera tries to see
+    lineClearance: 0.3, // metres the line from camera to vehicle keeps above the sand
+    liftRelease: 2.5, // how quickly the camera sinks back after being raised over a crest
   },
 };
