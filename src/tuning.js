@@ -143,7 +143,15 @@ export const tuning = {
         travel: 0.8, // metres from fully extended to fully squeezed
         stiffness: 8000, // N per metre of compression
         compressionDamping: 800, // N s/m while squeezing
-        reboundDamping: 1500, // N s/m while springing back out
+        reboundDamping: 1500, // N s/m while springing back out (more than squeezing, so it settles instead of bouncing)
+        // Landings (task V3). The damper gets extra strength the faster the spring is squeezed, so ordinary
+        // bumps stay smooth but a big drop is caught: damping force = (damping + dampingQuad x speed) x speed.
+        dampingQuad: 200, // N s^2/m^2, for squeezing and springing back alike
+        // Bump stop: in the last part of the travel the spring stiffens smoothly and the damper strengthens,
+        // so a landing is caught firmly instead of bottoming out, and its energy is soaked up, not thrown back.
+        bumpStart: 0.8, // fraction of the travel where the bump stop begins (0.8 = the last 20%)
+        bumpForce: 20000, // N the bump stop adds to the spring at full travel
+        bumpDamping: 10, // times more damping at full travel (10 = eleven times the usual)
         maxForce: 30000, // N: no single contact can push harder than this
         // Grip, per contact. A contact can never push sideways or lengthwise harder
         // than (how hard it presses into the sand) x (these friction numbers).
@@ -179,6 +187,12 @@ export const tuning = {
         stiffness: 4700,
         compressionDamping: 400,
         reboundDamping: 900,
+        // Landing damping and bump stop, as for the treads. A landing is shared out between skis and treads, and
+        // too little here lets the nose dive, so the ski damper is nearly as strong as the tread's.
+        dampingQuad: 190,
+        bumpStart: 0.8,
+        bumpForce: 6000,
+        bumpDamping: 10,
         maxForce: 20000,
         muLong: 0.06, // very low: skis glide
         muSide: 1.0, // sideways: skis bite hard (a little harder than the treads, so the nose lets go before the tail does)
