@@ -1,0 +1,42 @@
+// Test hooks. Puts a small object on the page as window.__erg so automated tests
+// (scripts/smoke.mjs) can look inside the running game and fast-forward time.
+// It has no effect on normal play.
+import { Vector3 } from 'three/webgpu';
+
+/** @param {import('../types.js').Game} game */
+export function installTestHooks(game) {
+  window.__erg = {
+    ready: true,
+    game,
+    /** Run the game forward by `seconds` of game time without waiting for real time. */
+    advance(seconds) {
+      const steps = Math.round(seconds * 60);
+      for (let i = 0; i < steps; i++) game.tick(1 / 60, { render: false });
+    },
+    /**
+     * Look at the vehicle from a fixed offset in metres, e.g. view(8, 2, 0) is from its
+     * right side and view(0, 30, 0.01) is from above. view() with no numbers goes back to normal.
+     */
+    view(dx, dy, dz) {
+      game.debugView = dx === undefined ? null : new Vector3(dx, dy, dz);
+    },
+    /** A plain summary of the game's state that tests can read. */
+    snapshot() {
+      const v = game.vehicle;
+      return {
+        backend: game.backend,
+        quality: game.quality.name,
+        paused: game.paused,
+        elapsed: game.time.elapsed,
+        fps: game.stats?.fps ?? 0,
+        vehicle: v && {
+          position: v.position.toArray(),
+          speed: v.speed,
+          grounded: v.grounded,
+          groundHeight: game.terrain.heightAt(v.position.x, v.position.z),
+        },
+        camera: game.camera.position.toArray(),
+      };
+    },
+  };
+}

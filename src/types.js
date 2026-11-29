@@ -1,0 +1,135 @@
+// Shared "contracts": the shapes of the objects that systems hand to each other.
+// This file contains no running code, only descriptions (JSDoc typedefs) that editors
+// and agents can read. If you need to change a contract, stop and follow the
+// "Changing a contract" rule in CLAUDE.md, because other systems depend on it.
+
+/**
+ * A system is one self-contained part of the game (terrain, vehicle, camera...).
+ * All hooks are optional.
+ * @typedef {object} System
+ * @property {string} name
+ * @property {(dt: number) => void} [frameStart]  Once per drawn frame, before physics. Read input here.
+ * @property {(h: number) => void} [fixedUpdate]  Physics tick. Always h = 1/60 s, 0..5 times per frame.
+ * @property {(dt: number, alpha: number) => void} [update]  Once per drawn frame, after physics.
+ *   `alpha` (0..1) is how far we are between the previous and the current physics tick.
+ * @property {() => void} [dispose]
+ */
+
+/**
+ * What the player is asking for right now. All values are smooth ("analog").
+ * @typedef {object} InputState
+ * @property {number} throttle   0..1
+ * @property {number} brake      0..1 (also reverse when stopped)
+ * @property {number} steer      -1 (full left) .. +1 (full right)
+ * @property {boolean} handbrake
+ */
+
+/**
+ * One place where the vehicle touches the sand (a point along a tread, or a ski).
+ * @typedef {object} VehicleContact
+ * @property {'tread'|'ski'} kind
+ * @property {'L'|'R'} side
+ * @property {number} index           Position along the tread/ski, 0 = front.
+ * @property {import('three').Vector3} point  World position of the ground under this contact.
+ * @property {boolean} grounded
+ * @property {number} compression     0 = fully extended, 1 = fully compressed.
+ * @property {number} load            Newtons pressing into the sand.
+ * @property {number} slipSide        m/s the contact is sliding sideways (sign = direction).
+ * @property {number} slipLong        m/s of wheel spin (track speed minus ground speed).
+ */
+
+/**
+ * The vehicle as the rest of the game sees it. Read-only for everyone except the
+ * vehicle system. `position` and `quaternion` are smoothed for drawing.
+ * @typedef {object} VehicleState
+ * @property {string} id                        Which entry of tuning.vehicles this is.
+ * @property {import('three').Vector3} position World position of the hull centre.
+ * @property {import('three').Quaternion} quaternion  Orientation. Local -Z is forward, +X is right, +Y is up.
+ * @property {import('three').Vector3} velocity World velocity, m/s.
+ * @property {number} speed                     Forward speed in m/s (negative when reversing).
+ * @property {boolean} grounded                 True if any tread contact touches the sand.
+ * @property {number} airTime                   Seconds since the vehicle left the ground (0 when grounded).
+ * @property {VehicleContact[]} contacts
+ * @property {import('three').Object3D} object  The visible model's root.
+ */
+
+/**
+ * Height queries. Physics and visuals must both use these so they always agree.
+ * @typedef {object} Terrain
+ * @property {number} seed
+ * @property {(x: number, z: number) => number} heightAt       Sand height including ruts.
+ * @property {(x: number, z: number) => number} baseHeightAt   Dune height without ruts.
+ * @property {(x: number, z: number, out: import('three').Vector3) => import('three').Vector3} normalAt
+ *   Unit vector pointing straight out of the sand.
+ * @property {(sampler: ((x: number, z: number) => number) | null) => void} setDeformation
+ *   Installed by the deformation system (task T4): returns metres to add at (x, z).
+ */
+
+/**
+ * Events sent through game.events. Add new ones here when you introduce them.
+ * @typedef {object} GameEvents
+ * @property {void} action:reset        Player pressed "flip reset".
+ * @property {void} action:camera       Player pressed "change camera".
+ * @property {void} action:pause        Player pressed "pause".
+ * @property {void} action:toggleFps
+ * @property {void} action:toggleDebug
+ * @property {{paused: boolean}} game:paused
+ * @property {{path: string, value: unknown}} tuning:changed  A debug-panel slider moved.
+ * @property {{impactSpeed: number, position: import('three').Vector3}} vehicle:landing
+ *   A hard landing. impactSpeed is the downward speed in m/s at touchdown. (Sent from task V3 on.)
+ * @property {{width: number, height: number}} resize
+ * @property {{name: string, value: unknown}} settings:changed  The player changed a setting.
+ */
+
+/**
+ * PLANNED (task T4): ruts, berms and craters pressed into the sand. Published as game.deform.
+ * Depths are "floors", not additive: stamping the same spot twice does not dig deeper.
+ * @typedef {object} Deform
+ * @property {(x: number, z: number) => number} offsetAt  Metres to add to the dune height here (negative in a rut).
+ * @property {(s: {ax: number, az: number, bx: number, bz: number, width: number, depth: number, berm: number, rough?: number}) => void} stampGroove
+ *   Carve a straight groove from (ax, az) to (bx, bz). `berm` is the height of the ridge pushed up along both edges.
+ *   `rough` (0..1) makes a messier gouge, for slipping treads.
+ * @property {(s: {x: number, z: number, radius: number, depth: number, rim: number}) => void} stampCrater
+ * @property {() => Promise<void>} reset  Wipe every mark, including saved ones ("Reset Desert").
+ */
+
+/**
+ * PLANNED (task F1): the pool of spray particles. Published as game.particles.
+ * Particles are cosmetic only: they fly, fall, fade and vanish. They never land or collide.
+ * @typedef {object} Particles
+ * @property {(e: {kind: 'grain'|'dust', position: import('three').Vector3, velocity: import('three').Vector3,
+ *   count: number, spread?: number, speedJitter?: number, life?: number, size?: number}) => void} emit
+ *   Launch `count` particles from `position` with roughly `velocity` (m/s).
+ */
+
+/**
+ * The one object every system receives. Systems add their public part to it
+ * (terrain sets game.terrain, the vehicle sets game.vehicle, and so on).
+ * @typedef {object} Game
+ * @property {typeof import('./tuning.js').tuning} tuning
+ * @property {import('./core/quality.js').Quality} quality
+ * @property {ReturnType<typeof import('./core/settings.js').createSettings>} settings  The player's saved preferences.
+ * @property {import('./core/events.js').Events} events
+ * @property {HTMLCanvasElement} canvas
+ * @property {HTMLElement} overlay     DOM element for UI drawn over the game.
+ * @property {URLSearchParams} params  The page's ?name=value options.
+ * @property {import('three/webgpu').WebGPURenderer} renderer
+ * @property {'webgpu'|'webgl'} backend
+ * @property {import('three').Scene} scene
+ * @property {import('three').PerspectiveCamera} camera
+ * @property {{RAPIER: typeof import('@dimforge/rapier3d-compat'), world: import('@dimforge/rapier3d-compat').World}} physics
+ * @property {{direction: import('three').Vector3, light: import('three').DirectionalLight}} sun
+ *   `direction` points from the ground toward the sun.
+ * @property {InputState} input
+ * @property {Terrain} terrain
+ * @property {VehicleState} vehicle
+ * @property {{render: () => void}} post  Draws the frame (with post-processing once task R3 lands).
+ * @property {Deform} [deform]        From task T4.
+ * @property {Particles} [particles]  From task F1.
+ * @property {{fps: number, frameMs: number}} stats
+ * @property {import('three').Vector3 | null} debugView  Test-only camera override (see src/debug/hooks.js).
+ * @property {boolean} paused
+ * @property {{elapsed: number, frame: number}} time  Game time in seconds (stops while paused).
+ */
+
+export {};
