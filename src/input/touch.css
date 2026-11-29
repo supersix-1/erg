@@ -1,0 +1,65 @@
+/* Touch controls: a steering area on the left, two pedals on the right. */
+#touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#touch[hidden] { display: none; }
+#touch > * {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touch .steer {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+#touch .steer-hint {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* The ring shows where the thumb landed; the dot shows how far it has been dragged. */
+#touch .ring, #touch .dot {
+  position: fixed;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#touch .ring { width: 120px; height: 120px; border: 2px solid rgba(255, 240, 220, 0.35); }
+#touch .dot { width: 44px; height: 44px; background: rgba(255, 240, 220, 0.45); }
+#touch .pedal {
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: clamp(72px, 19vw, 150px);
+  height: clamp(96px, 26vh, 190px);
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 240, 220, 0.4);
+  border-radius: 14px;
+  background: rgba(30, 20, 14, 0.28);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+#touch .pedal.down { background: rgba(255, 220, 170, 0.4); }
+#touch .gas { right: calc(14px + env(safe-area-inset-right)); }
+#touch .brake { right: calc(26px + clamp(72px, 19vw, 150px) + env(safe-area-inset-right)); }
+#touch .reset {
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  padding: 10px 14px;
+  border: 2px solid rgba(255, 240, 220, 0.4);
+  border-radius: 10px;
+  background: rgba(30, 20, 14, 0.28);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

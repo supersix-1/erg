@@ -16,6 +16,9 @@ Make the game fully playable on a phone held sideways, with thumbs.
 ## Spec
 `docs/SPEC.md` → "Controls and camera" → the *Touch* column and the two bullets under the table.
 
+## Starting point
+A rough version already exists (built early so Eric could test on his phone): `touch.js`, `touch.css`, `touchLayout.js`, `tests/unit/touch.test.js` and `tests/scenarios/touch.mjs`. It has drag-to-steer on the left half, on/off GAS and BRAKE pedals, and a Reset button. Build on it; keep its tests passing. Still missing: analog pedals, slide/camera/pause buttons, the reset button appearing only when upside down, fullscreen, landscape lock, the rotate overlay and tilt steering.
+
 ## Build
 - Fill in `createTouch` in `src/input/touch.js`. Keep the `InputSource` contract; return `null` until the first touch so desktop is unaffected.
 - Layout: the left half of the screen steers (drag left or right from where the thumb first lands). The right side has two pedals: throttle on the right, brake beside it on the left. Small buttons for slide (handbrake), camera and pause. A reset button that appears only when the vehicle is upside down.
