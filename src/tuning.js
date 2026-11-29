@@ -205,6 +205,38 @@ export const tuning = {
         // full-lock turn at speed spins out.
         maxLateralAccel: 16,
       },
+
+      // Driving helpers (src/vehicle/assists.js, task V4): small invisible nudges. Each has an
+      // on/off number (1 = on, 0 = off) and its strengths.
+      assists: {
+        // In the air, steering leans the skiff and throttle/brake tip its nose, so you can line up a landing.
+        airControl: 1,
+        airRollTorque: 2500, // N m of lean at full steering (about 20 degrees of lean after holding it for one second)
+        airPitchTorque: 4500, // N m of nose tipping at full throttle (nose down) or brake (nose up): about 14 degrees after one second
+        airControlRamp: 0.1, // seconds in the air before it is at full strength (so tiny hops over bumps do not wobble)
+        airRollLimitDeg: 40, // air control never leans the skiff further than this (holding a key through a long jump will not roll it over)
+        airPitchLimitDeg: 40, // ...or tips the nose further than this
+        airLimitSoftDeg: 15, // degrees before a limit where the push fades out and a brake builds up
+        airLimitBrake: 3, // that brake, as a multiple of the push: it stops a skiff that is still turning toward a limit
+        // A gentle push back toward upright once the skiff is leaned well past any normal turn.
+        antiFlip: 1,
+        antiFlipStartDeg: 60, // lean angle where it starts (a hard turn leans about 15 to 25)
+        antiFlipRampDeg: 30, // degrees further over where it is at full strength
+        antiFlipTorque: 12000, // N m at full strength
+        // R stands the skiff upright and at rest, this far up, facing the way it was heading.
+        flipReset: 1,
+        flipResetLift: 1, // metres
+        // The sand resists more the harder the treads press into it, so climbing a soft face is work.
+        sandDrag: 1,
+        sandDragStrength: 0.03, // extra resistance as a fraction of the load on the treads (0.03 = 3%)
+        sandDragFadeSpeed: 1.5, // m/s: slower than this the drag fades out, so a parked skiff stays put
+        sandDragMaxLoad: 2, // the load counted never exceeds this many times the skiff's weight (hard landings are not extra sticky)
+        // Slightly more sideways grip when heading down a slope: descents feel fast but controllable.
+        downhillBoost: 1,
+        downhillGrip: 0.2, // extra sideways grip at full effect (0.2 = 20% more)
+        downhillFullDeg: 20, // slope where that is reached
+        downhillSpeed: 6, // m/s: it fades in with speed, so nothing changes at a crawl
+      },
     },
   },
 
