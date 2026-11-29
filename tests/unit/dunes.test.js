@@ -204,7 +204,12 @@ describe('dunes', () => {
   it('reads every shape slider live: changing any one of them changes the desert', () => {
     // Guards against a look number being hidden in dunes.js where the debug panel
     // cannot reach it: if a slider does nothing, this fails and names it.
+    // The terrain section also holds the numbers for building the mesh (task T2). Those are
+    // read by terrain.js and chunks.js, never by duneHeight, so they are skipped here by
+    // name: a new dune slider that does nothing must still fail this test.
+    const meshKeys = new Set(['splitFactor', 'minCell', 'cellVerts', 'viewDistance', 'skirtDepth', 'buildBudgetMs', 'calmBuildMs']);
     for (const key of Object.keys(t)) {
+      if (meshKeys.has(key)) continue;
       const tune = { ...t, [key]: t[key] * 0.5 };
       let changed = 0;
       for (let i = 0; i < 3000; i++) {

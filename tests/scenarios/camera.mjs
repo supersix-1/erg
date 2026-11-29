@@ -83,6 +83,10 @@ export async function run({ page, check, advance, snapshot, screenshot }) {
   await page.keyboard.up('KeyW');
   await page.keyboard.down('KeyS');
   for (let i = 0; i < 40 && (await snapshot()).vehicle.speed > 0.5; i++) await advance(0.25);
+  // Hold the handbrake (Space) from here on. The real dunes (task T1) have faces steeper than the
+  // 16 degrees a parked skiff can hold on its own, and without it the skiff would roll away while
+  // we measure "after stopping".
+  await page.keyboard.down('Space');
   await page.keyboard.up('KeyS');
   await advance(4);
   const stopped = await measure();
@@ -90,6 +94,7 @@ export async function run({ page, check, advance, snapshot, screenshot }) {
   check(Math.abs(stopped.speed) < 3, `really stopped (${stopped.speed.toFixed(1)} m/s)`);
   check(stopped.distance < fast.distance - 2, `camera comes back in when you stop (${fast.distance.toFixed(1)} m -> ${stopped.distance.toFixed(1)} m)`);
   await screenshot('stopped');
+  await page.keyboard.up('Space');
 
   // The camera button works. (Only the chase view exists until task C3 adds the others.)
   await page.keyboard.press('KeyC');

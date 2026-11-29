@@ -63,3 +63,5 @@ Dune shapes (T1), sand colour and haze (T3), ruts (T5).
 - Debug views used while checking (not committed): tinting squares by size and replacing the sky with magenta to see through any crack.
 
 **Done-when status.** All four lines are met: unit tests (25 in `tests/unit/chunks.test.js`), the scenario (straight 60 s, weaving 60 s, vertices peak 369,968, `maxBuildMs` 1.70 ms in the final run, no console errors, both pictures saved), I looked at both pictures (and extra debug views), and `npm run check` passes.
+
+**Coordinator note (after merging the wave).** The scenario's "park" step used to just let go of the keys and coast for 2 s, which left the skiff doing about 24 m/s, so "nothing left to build" only passed by luck. With T1's real dunes the sand builder was still 8 to 16 squares behind and the check failed. It now really parks: brake plus handbrake (Space) until the skiff is still, then 2 s of settling. There is a new check that the skiff really is parked (under 0.2 m/s); the "nothing left to build" check is unchanged.

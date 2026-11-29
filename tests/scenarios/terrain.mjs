@@ -88,6 +88,21 @@ function inspect(job) {
     return result;
   }
 
+  if (job.kind === 'park') {
+    // Really stop: brake and handbrake (Space) until the vehicle is still (at most 30 s), then
+    // keep the handbrake on for job.seconds more, ticking, so nothing is moving while the sand
+    // builder catches up. The handbrake matters because the real dunes (task T1) have faces
+    // steeper than the 16 degrees a parked skiff can hold by itself.
+    const press = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    press('KeyS');
+    press('Space');
+    for (let tick = 0; tick < 30 * 60 && Math.abs(g.vehicle.speed) > 0.2; tick++) window.__erg.advance(1 / 60);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS' }));
+    const ticks = Math.round(job.seconds * 60);
+    for (let tick = 0; tick < ticks; tick++) window.__erg.advance(1 / 60);
+    return { speed: g.vehicle.speed };
+  }
+
   if (job.kind === 'meshes') {
     let noShadow = 0;
     let sphereMisses = 0;
@@ -161,8 +176,9 @@ export async function run({ page, check, snapshot, screenshot }) {
   check(straight.badUnder + weave.badUnder === 0, 'the square under the vehicle was always the smallest size');
 
   // 3. Park. Everything should settle: nothing left to build, no holes.
-  await page.evaluate(inspect, { kind: 'drive', seconds: 2, keys: [] });
+  const stillness = await page.evaluate(inspect, { kind: 'park', seconds: 2 });
   const parked = await snapshot();
+  check(Math.abs(stillness.speed) < 0.2, `the vehicle really is parked (${stillness.speed.toFixed(2)} m/s)`);
   check(parked.terrain.pending === 0, `after parking nothing is left to build (${parked.terrain.pending} waiting)`);
   coverage = await page.evaluate(inspect, { kind: 'coverage' });
   check(coverage.wrong === 0, `parked: all ${coverage.spots} test spots are covered by exactly one square (${coverage.wrong} wrong)`);
