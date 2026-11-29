@@ -32,17 +32,17 @@ const MAX_LEE_DEG = 33;
 // dune), not looks, so they are not sliders.
 const MIN_LEE_SHARE = 0.06;
 const MAX_LEE_SHARE = 0.45;
-// Where on the windward slope (0 = trough, 1 = crest) the small cross ridges are
-// fully grown, and where they have faded away again. Fixed (not sliders): they only
-// exist so the cross ridges join up with the neighbouring dunes without a seam.
-const CROSS_RISE = 0.35;
-const CROSS_FADE_START = 0.55;
-const CROSS_FADE_END = 0.9;
-// The second ridge set is warped by these shares of the big and the small warp used
-// for the first. Different shares (one even reversed) make its crest lines curve
-// differently, so they cross the first set's lines instead of running beside them.
-const SECOND_BIG_WARP = -0.7;
-const SECOND_SMALL_WARP = 1.3;
+// "g" (see ridgeLayer) says how squeezed a dune is by the warp: 1 = not at all, below 1
+// = stretched wider. Where it would fall below this it is treated as this instead.
+// Without a floor, a hugely stretched dune would grow absurdly tall (a stretched dune
+// is made taller) and its steep face would be sized from a near-zero number. A safety
+// limit, not a look.
+const MIN_WARP_RATE = 0.55;
+// Narrowest allowed width for any soft blend zone (the edge of a dune field, the ramp
+// up and the fade out of the cross ridges). The blends divide by their width, so a
+// slider dragged to 0 would otherwise divide by zero and turn the desert to NaN
+// ("not a number"). A safety limit, not a look.
+const MIN_BLEND_WIDTH = 0.01;
 
 // A different number mixed into the seed for each layer so the layers never line up.
 const SALT_FIELD = 0x2f1b3a5d;
@@ -120,7 +120,7 @@ function ridgeLayer(u, z, gx, gz, layerSpacing, sd, fullHeight, tanLee, t) {
   // near-straight down the face and only rounds off at the toe; steepest at the crest.
   // Below 1 the toe would turn into a cliff, so it is held at 1 or more.
   const leeCurve = atLeast(t.leeCurve, 1);
-  const stretch = Math.sqrt(1 / (g < 0.55 ? 0.55 : g));
+  const stretch = Math.sqrt(1 / (g < MIN_WARP_RATE ? MIN_WARP_RATE : g));
 
   // Each ridge gets its own height, which also drifts slowly along its length.
   const along = z / atLeast(t.ridgeLength, 1);
@@ -156,9 +156,12 @@ function ridgeLayer(u, z, gx, gz, layerSpacing, sd, fullHeight, tanLee, t) {
 
   // Gentle slope. Tell the caller how gentle this spot is: cross ridges are only
   // allowed to grow here. They fade to nothing at the trough (so they join up with the
-  // steep face's toe on the next dune) and well before the crest.
-  const rise = s >= CROSS_RISE ? 1 : (s / CROSS_RISE) * (s / CROSS_RISE) * (3 - 2 * (s / CROSS_RISE));
-  const fadeOut = (s - CROSS_FADE_START) / (CROSS_FADE_END - CROSS_FADE_START);
+  // steep face's toe on the next dune) and well before the crest. The three crossRise /
+  // crossFadeStart / crossFadeEnd sliders say where on the slope (0 = trough, 1 = crest)
+  // they are fully grown and where they have faded away again.
+  const riseEnd = atLeast(t.crossRise, MIN_BLEND_WIDTH);
+  const rise = s >= riseEnd ? 1 : (s / riseEnd) * (s / riseEnd) * (3 - 2 * (s / riseEnd));
+  const fadeOut = (s - t.crossFadeStart) / atLeast(t.crossFadeEnd - t.crossFadeStart, MIN_BLEND_WIDTH);
   ridgeWindward = rise * (fadeOut <= 0 ? 1 : fadeOut >= 1 ? 0 : 1 - fadeOut * fadeOut * (3 - 2 * fadeOut));
   return height * Math.pow(s, t.windwardCurve);
 }
@@ -179,7 +182,7 @@ export function duneHeight(x, z, seed, t) {
   // --- 1. Field mask: 1 inside a dune field, down to flatFloor in the flat stretches.
   const fieldK = 1 / atLeast(t.fieldScale, 1);
   const fieldNoise = valueNoise(x * fieldK, z * fieldK, sd ^ SALT_FIELD);
-  let m = (fieldNoise - t.flatLevel) / 0.3;
+  let m = (fieldNoise - t.flatLevel) / atLeast(t.fieldEdgeWidth, MIN_BLEND_WIDTH);
   m = m < 0 ? 0 : m > 1 ? 1 : m * m * (3 - 2 * m);
   // The spot where the game starts is always inside a dune field, so the first thing
   // you see is dunes. The boost fades out smoothly over the next stretch of desert.
@@ -222,15 +225,18 @@ export function duneHeight(x, z, seed, t) {
 
   // Second, lower set: warped differently and leaning, so its crest lines cross the first
   // set's at a shallow angle. Where the two meet the higher one wins, which makes
-  // crests merge and split.
+  // crests merge and split. It is moved sideways by secondBigWarp times the big wander
+  // and secondSmallWarp times the small wiggle that the main set got; the different
+  // shares (the default big one even reversed) make its crest lines curve differently
+  // instead of running alongside the main ones.
   const spacingB = spacing * atLeast(t.secondSpacing, 0.2);
-  const shiftB = SECOND_BIG_WARP * bigShift + SECOND_SMALL_WARP * smallShift + t.secondLean * z;
+  const shiftB = t.secondBigWarp * bigShift + t.secondSmallWarp * smallShift + t.secondLean * z;
   const uB = (x + shiftB) / spacingB + hash2(0, 0, sd ^ SALT_PHASE_B);
   const heightB = ridgeLayer(
     uB,
     z,
-    1 + SECOND_BIG_WARP * bigDx + SECOND_SMALL_WARP * smallDx,
-    SECOND_BIG_WARP * bigDz + SECOND_SMALL_WARP * smallDz + t.secondLean,
+    1 + t.secondBigWarp * bigDx + t.secondSmallWarp * smallDx,
+    t.secondBigWarp * bigDz + t.secondSmallWarp * smallDz + t.secondLean,
     spacingB,
     sd ^ SALT_RIDGE_B,
     field * t.duneHeight * t.secondHeight,

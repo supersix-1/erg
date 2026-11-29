@@ -54,6 +54,7 @@ export const tuning = {
     fieldScale: 2600, // metres across a dune field or a flat stretch
     flatLevel: 0.25, // higher = more of the desert is nearly flat
     flatFloor: 0.05, // how tall dunes still are in the flattest parts (0 = dead flat, 1 = no flat parts)
+    fieldEdgeWidth: 0.3, // how softly a dune field fades into the flat sand around it (small = sharp edge, large = slow fade)
     startFieldRadius: 700, // metres around the start that are always full dunes
     startFadeDistance: 900, // metres over which that fades into the normal desert
     warpAmount: 105, // metres the crest lines wander sideways
@@ -63,10 +64,15 @@ export const tuning = {
     secondHeight: 0.7, // height of the second, lower set of dunes, as a share of the main ones
     secondSpacing: 1.6, // spacing of that second set, as a multiple of the main spacing
     secondLean: 0.22, // how much the second set's crest lines lean away from the main ones (0 = parallel)
+    secondBigWarp: -0.7, // how the second set follows the main set's big crest-line wander (1 = the same, 0 = ignores it, negative = bends the opposite way)
+    secondSmallWarp: 1.3, // the same for the small wiggle (1 = the same, more than 1 = wigglier than the main set)
     crossHeight: 3.5, // metres: small ridges at another angle on the gentle slopes
     crossSpacing: 75, // metres between those small ridges
     crossAngleDeg: 35, // how far those small ridges are turned from the main crests
     crossBend: 1.6, // how much those small ridges bend (0 = ruler-straight)
+    crossRise: 0.35, // how far up a gentle slope (0 = trough, 1 = crest) the small ridges are fully grown
+    crossFadeStart: 0.55, // how far up the slope they start to fade away again, so they never reach the crest
+    crossFadeEnd: 0.9, // how far up the slope they have fully faded (keep it above the fade start)
   },
   // --- Sand surface look (src/terrain/sandMaterial.js) ----------------------------
   sand: {

@@ -185,6 +185,37 @@ describe('dunes', () => {
     expect(Number.isFinite(duneHeight(100, 200, 1, zeroed))).toBe(true);
   });
 
+  it('stays finite with any one slider at zero, at many spots', () => {
+    // The first single-point check above only shows that the all-zero case works at one
+    // spot. Here every slider is zeroed on its own (so the others stay at their normal
+    // values and the desert is fully built) and many spots are tried.
+    for (const key of Object.keys(t)) {
+      const tune = { ...t, [key]: 0 };
+      let notFinite = 0;
+      for (let i = 0; i < 3000; i++) {
+        const x = Math.sin(i * 12.9898) * 6000;
+        const z = Math.cos(i * 78.233) * 6000;
+        if (!Number.isFinite(duneHeight(x, z, 1, tune))) notFinite++;
+      }
+      expect({ key, notFinite }).toEqual({ key, notFinite: 0 });
+    }
+  });
+
+  it('reads every shape slider live: changing any one of them changes the desert', () => {
+    // Guards against a look number being hidden in dunes.js where the debug panel
+    // cannot reach it: if a slider does nothing, this fails and names it.
+    for (const key of Object.keys(t)) {
+      const tune = { ...t, [key]: t[key] * 0.5 };
+      let changed = 0;
+      for (let i = 0; i < 3000; i++) {
+        const x = Math.sin(i * 12.9898) * 6000;
+        const z = Math.cos(i * 78.233) * 6000;
+        if (Math.abs(duneHeight(x, z, 1, tune) - duneHeight(x, z, 1, t)) > 1e-9) changed++;
+      }
+      expect({ key, changedSomething: changed > 0 }).toEqual({ key, changedSomething: true });
+    }
+  });
+
   it('is fast: 200,000 calls in under 400 ms', () => {
     let sum = 0;
     for (let i = 0; i < 20000; i++) sum += duneHeight(i * 1.3, i * -0.7, 1, t); // warm-up
