@@ -33,9 +33,14 @@ export const tuning = {
     sunDiscSizeDeg: 1.6,
   },
   atmosphere: {
-    hazeColor: '#e8b88a',
+    hazeColor: '#e8b88a', // the sky's horizon uses this too, so the join is invisible
     hazeStart: 120, // metres from the camera where haze begins
-    hazeEnd: 900, // metres where dunes are fully hidden by haze
+    hazeEnd: 900, // metres where dunes are fully hidden by haze (no matter how high they are)
+    hazeSolidStart: 650, // metres where haze starts turning fully solid, so the far edge of the world can never show
+    hazeDensity: 0.0025, // how thick the haze is near the ground (bigger = dunes fade sooner)
+    hazeHeightFalloff: 0.03, // how fast haze thins going up (per metre; bigger = thinner on high crests)
+    hazeBaseHeight: 0, // height in metres at which haze is at its full thickness
+    hazeSunTint: 1, // glow added to haze toward the sun (1 = exactly like the sky; 0 = none)
   },
   render: {
     exposure: 1.0,
@@ -48,7 +53,15 @@ export const tuning = {
   },
   // --- Sand surface look (src/terrain/sandMaterial.js) ----------------------------
   sand: {
-    color: '#e2c49a',
+    color: '#e2c49a', // middle colour, between trough and crest
+    crestColor: '#f0dcb8', // paler on the high crests
+    troughColor: '#cf9d6c', // warmer and darker in the low troughs
+    troughHeight: -4, // height in metres where sand is fully "trough" coloured
+    crestHeight: 14, // height in metres where sand is fully "crest" coloured
+    steepColor: '#b9805a', // colour that steep faces lean toward
+    steepAmount: 0.25, // how strongly steep faces lean toward steepColor (0 = not at all)
+    steepStartDeg: 10, // slope angle where that starts
+    steepEndDeg: 35, // slope angle where it is at full strength
   },
 
   // --- Vehicles (src/vehicle) -----------------------------------------------------
