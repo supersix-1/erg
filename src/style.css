@@ -49,3 +49,18 @@ html, body {
   border-radius: 4px;
   white-space: pre;
 }
+#errors {
+  position: absolute;
+  left: calc(8px + env(safe-area-inset-left));
+  right: calc(8px + env(safe-area-inset-right));
+  top: calc(64px + env(safe-area-inset-top));
+  padding: 8px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: #ffd9cc;
+  background: rgba(90, 20, 10, 0.85);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+  pointer-events: auto;
+}
